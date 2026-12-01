@@ -6,9 +6,9 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 const COMPTES_TEST = [
   { identifiant: 'admin', motDePasse: 'admin123', nom: 'Administrateur', roles: ['admin_systeme'] },
   { identifiant: 'planif', motDePasse: 'test1234', nom: 'Service Planification', roles: ['administration'] },
-  { identifiant: 'chef.info', motDePasse: 'test1234', nom: 'Dr Benali', roles: ['enseignant', 'resp_dept'] },
-  { identifiant: 'ens.lamri', motDePasse: 'test1234', nom: 'Dr Lamri', roles: ['enseignant'] },
-  { identifiant: '202233006501', motDePasse: 'test1234', nom: 'Amine B.', roles: ['etudiant'] },
+  { identifiant: 'chef.info', motDePasse: 'test1234', nom: 'Dr Bennai', roles: ['enseignant', 'resp_dept'] },
+  { identifiant: 'ens.lamri', motDePasse: 'test1234', nom: 'Dr Bennai', roles: ['enseignant'] },
+  { identifiant: '202233006501', motDePasse: 'test1234', nom: 'Alicia Z', roles: ['etudiant'] },
 ]
 
 export async function login(identifiant, motDePasse) {

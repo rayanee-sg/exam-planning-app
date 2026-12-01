@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { accueilPour } from '../utils/roles'
+import logo from '../assets/logo-univ.png'
 
 export default function Login() {
   const { user, login } = useAuth()
@@ -37,10 +38,15 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-univ-light px-4 py-8">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border-t-4 border-univ p-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-blue-700">ExamPlan</h1>
+          <img
+            src={logo}
+            alt="Université de Béjaïa"
+            className="h-24 w-auto mx-auto mb-4"
+          />
+          <h1 className="text-3xl font-bold text-univ">ExamPlan</h1>
           <p className="text-slate-500 mt-1">Gestion des plannings d'examens</p>
         </div>
 
@@ -55,7 +61,7 @@ export default function Login() {
               autoComplete="username"
               value={identifiant}
               onChange={(e) => setIdentifiant(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-univ focus:border-univ"
             />
           </div>
 
@@ -70,12 +76,12 @@ export default function Login() {
                 autoComplete="current-password"
                 value={motDePasse}
                 onChange={(e) => setMotDePasse(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-20 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-20 focus:outline-none focus:ring-2 focus:ring-univ focus:border-univ"
               />
               <button
                 type="button"
                 onClick={() => setAfficher(!afficher)}
-                className="absolute inset-y-0 right-0 px-3 text-sm text-blue-700 hover:underline"
+                className="absolute inset-y-0 right-0 px-3 text-sm text-univ hover:underline"
               >
                 {afficher ? 'Masquer' : 'Afficher'}
               </button>
@@ -91,12 +97,16 @@ export default function Login() {
           <button
             type="submit"
             disabled={chargement}
-            className="w-full rounded-lg bg-blue-700 text-white font-medium py-2.5 hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed transition"
+            className="w-full rounded-lg bg-univ text-white font-medium py-2.5 hover:bg-univ-dark disabled:opacity-60 disabled:cursor-not-allowed transition"
           >
             {chargement ? 'Connexion...' : 'Se connecter'}
           </button>
         </form>
       </div>
+
+      <p className="text-xs text-slate-500 mt-6">
+        © 2026 ExamPlan · Université de Béjaïa
+      </p>
     </div>
   )
 }
