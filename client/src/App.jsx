@@ -3,6 +3,7 @@ import ProtectedRoute from './routes/ProtectedRoute'
 import AppLayout from './components/layout/AppLayout'
 import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
+import Dashboard from './pages/administration/Dashboard'
 
 export default function App() {
   return (
@@ -17,7 +18,7 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={['administration']} />}>
-            <Route path="/dashboard" element={<Placeholder titre="Tableau de bord" />} />
+            <Route path="/dashboard" element={<Dashboard />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={['resp_dept']} />}>
