@@ -19,7 +19,7 @@ describe('menuPour', () => {
 describe('groupesPour', () => {
   it("regroupe les liens de l'administration par thème", () => {
     const noms = groupesPour(['administration']).map((g) => g.nom)
-    expect(noms).toEqual(['Principal', 'Planification', 'Suivi'])
+    expect(noms).toEqual(['Principal', 'Planification', 'Suivi', 'Référentiel'])
   })
 })
 
