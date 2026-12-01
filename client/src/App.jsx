@@ -1,5 +1,44 @@
-import Home from "./pages/Home.jsx";
+import { Routes, Route, Navigate } from 'react-router-dom'
+import ProtectedRoute from './routes/ProtectedRoute'
+import AppLayout from './components/layout/AppLayout'
+import Login from './pages/Login'
+import Placeholder from './pages/Placeholder'
+import Dashboard from './pages/administration/Dashboard'
 
 export default function App() {
-  return <Home />;
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+
+      {/* Il faut être connecté, puis les pages s'affichent dans le layout */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route element={<ProtectedRoute roles={['admin_systeme']} />}>
+            <Route path="/utilisateurs" element={<Placeholder titre="Gestion des utilisateurs" />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={['administration']} />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={['resp_dept']} />}>
+            <Route path="/departement" element={<Placeholder titre="Mon département" />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={['enseignant']} />}>
+            <Route path="/mes-surveillances" element={<Placeholder titre="Mes surveillances" />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={['etudiant']} />}>
+            <Route path="/mes-examens" element={<Placeholder titre="Mes examens" />} />
+          </Route>
+
+          <Route path="/acces-refuse" element={<Placeholder titre="Accès refusé" />} />
+        </Route>
+      </Route>
+
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="*" element={<Placeholder titre="Page introuvable" />} />
+    </Routes>
+  )
 }
