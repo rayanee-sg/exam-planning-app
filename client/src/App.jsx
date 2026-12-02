@@ -5,6 +5,7 @@ import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
 import Dashboard from './pages/administration/Dashboard'
 import Salles from './pages/Salles'
+import Sessions from './pages/administration/Sessions'
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
           <Route element={<ProtectedRoute roles={['administration']} />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/salles" element={<Salles />} />
+            <Route path="/sessions" element={<Sessions />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={['resp_dept']} />}>
