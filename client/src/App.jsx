@@ -6,6 +6,7 @@ import Placeholder from './pages/Placeholder'
 import Dashboard from './pages/administration/Dashboard'
 import Salles from './pages/Salles'
 import Sessions from './pages/administration/Sessions'
+import Conflits from './pages/administration/Conflits'
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/salles" element={<Salles />} />
             <Route path="/sessions" element={<Sessions />} />
+            <Route path="/conflits" element={<Conflits />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={['resp_dept']} />}>
