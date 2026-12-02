@@ -1,2 +1,191 @@
-Application de gestion de planning d'examens.
-les test efectuer pipline :
+**ExamPlan** : Application de gestion et de planification des examens
+
+**ExamPlan** est une application web dédiée à l’organisation et à la planification des sessions d’examens. Elle permet de gérer efficacement le déroulement des épreuves en définissant leur date, leur horaire, leur salle ainsi que les surveillants affectés à chaque session. L’objectif est d’assurer une organisation optimale, d’éviter les conflits de planification et de faciliter la communication grâce à des convocations claires destinées aux étudiants et aux surveillants.
+
+Ce projet s’inscrit dans le cadre du mini-projet du module DevOps. Au-delà de l’application elle-même, l’objectif principal est de mettre en pratique les différentes étapes du cycle de vie d’un projet logiciel : développement, tests, intégration et déploiement continus, livraison et maintenance.
+
+
+---
+
+## Fonctionnalités
+
+| Fonctionnalité | Rôle | État |
+|---|---|---|
+| Connexion et redirection selon le rôle | tous | OK |
+| Menu latéral adapté à chaque rôle | tous | OK |
+| Tableau de bord de la planification | administration | OK |
+| Gestion des salles (capacité) | administration | OK |
+| Sessions d'examens (S1, S2, rattrapage, jours ouvrés, créneaux, intervalle minimal) | administration | OK |
+| Détection des conflits (étudiant, salle, surveillant) avec alertes explicites | administration | OK |
+| Mesure du temps de vérification du planning | administration | OK |
+| Épreuves (module, groupes, date, créneau, salles, surveillants) | administration | EN COURS |
+| Convocations étudiant | étudiant | EN COURS |
+| Surveillances et indisponibilités | enseignant | EN COURS |
+| Planning officiel imprimable (PDF) | administration | EN COURS |
+| Validation du planning | responsable de département | PREVU |
+| Gestion des utilisateurs | administrateur | PREVU |
+
+---
+
+## Architecture
+
+```
+exam-planning-app/
+├── .github/workflows/ci.yml   Pipeline d'intégration continue
+├── client/                    Frontend React + Vite + Tailwind
+│   ├── Dockerfile             Build Vite puis service par Nginx
+│   └── src/
+│       ├── components/ui/     Composants réutilisables (Button, Input, Modal, Table, Alert)
+│       ├── components/layout/ Cadre commun (menu latéral, barre du haut)
+│       ├── context/           Authentification (AuthContext)
+│       ├── pages/             Écrans de l'application
+│       ├── routes/            Protection des routes par rôle
+│       ├── services/          Accès aux données (API réelle ou données simulées)
+│       └── utils/             Logique métier pure (rôles, menus, conflits, validations)
+└── server/                    Backend Node.js + Express + MySQL
+    ├── Dockerfile
+    ├── src/                   Routes, middlewares, configuration
+    └── tests/                 Tests du backend (Vitest + Supertest)
+```
+
+
+**Détection des conflits.** Le fichier `client/src/utils/conflits.js` contient des fonctions pures qui vérifient un planning :
+
+| Règle | Type de conflit |
+|---|---|
+| Un groupe n'a qu'une épreuve par jour | étudiant |
+| Intervalle minimal entre deux épreuves d'un même groupe (réglable par session) | étudiant |
+| Une salle n'accueille qu'une épreuve à la fois | salle |
+| L'effectif ne dépasse pas la capacité de la salle | salle |
+| Un surveillant n'est jamais dans deux salles à la fois | surveillant |
+
+La vérification est chronométrée (`mesurer()`) et sa durée est affichée sur la page Conflits, avec l'historique des dernières mesures.
+
+---
+
+## Démarrage rapide
+
+Prérequis : Node.js 20 et npm.
+
+```bash
+git clone https://github.com/rayanee-sg/exam-planning-app.git
+cd exam-planning-app/client
+npm install
+cp .env.example .env        # sous Windows : copy .env.example .env
+npm run dev
+```
+
+Ouvrir http://localhost:5173.
+
+| Commande (dans `client/`) | Rôle |
+|---|---|
+| `npm run dev` | Lance le serveur de développement |
+| `npm run lint` | Vérifie le style et les erreurs du code (ESLint) |
+| `npm test` | Lance les tests automatiques (Vitest) |
+| `npm run build` | Construit la version de production dans `dist/` |
+
+Backend (dans `server/`) : `npm install`, puis `npm run dev`. Le serveur écoute sur le port défini par `PORT` (5000 par défaut).
+
+---
+
+## Comptes de test
+
+
+| Identifiant | Mot de passe | Rôle | Page d'arrivée |
+|---|---|---|---|
+| `admin` | `admin123` | Administrateur système | /utilisateurs |
+| `planif` | `test1234` | Administration (planification) | /dashboard |
+| `chef.info` | `test1234` | Enseignant et chef de département | /departement |
+| `ens.lamri` | `test1234` | Enseignant | /mes-surveillances |
+| `202233006501` | `test1234` | Étudiant | /mes-examens |
+
+---
+
+## Tests
+
+Les tests tournent avec **Vitest**, en local (`npm test`) et dans la CI à chaque push et chaque pull request. Le frontend compte 43 tests.
+
+Le sujet demande des **tests paramétrés sur des jeux de contraintes**. Ils sont écrits avec `it.each`, et chaque cas est nommé selon sa nature : **cas réalisable**, **cas impossible** ou **cas limite**.
+
+| Fichier ----> Ce qui est testé |
+|---|---|
+| `client/src/utils/conflits.test.js`               ----> Détection des conflits : chevauchement de créneaux, groupe deux fois le même jour, intervalle trop court ou exactement égal au minimum, salle réservée deux fois, effectif supérieur ou égal à la capacité, surveillant dans deux salles |
+| `client/src/utils/ValidationSession.test.js`      ----> Validation d'une session : dates, jours ouvrés, format des créneaux, intervalle |
+| `client/src/services/salleService.test.js`        ----> Validation d'une salle : capacité nulle, négative, non entière |
+| `client/src/components/ui/ui.test.jsx`            ----> Rendu des composants réutilisables |
+| `client/src/utils/roles.test.js`, `menus.test.js` ----> Redirection et menu selon le rôle |
+| `server/tests/overlap.test.js`                    ----> Chevauchement de deux épreuves (backend) |
+| `server/tests/health.test.js`                     ---->  Route de santé `/health` |
+
+---
+
+## Intégration et livraison continues
+
+Fichier : `.github/workflows/ci.yml`. Déclenché à chaque push sur `main` ou sur une branche `feature/**`, et à chaque pull request. Un nouveau push annule l'exécution précédente de la même branche (`concurrency`), pour garder un pipeline rapide.
+
+| Job | Execution | Étapes à suivre |
+|---|---|---|
+| `frontend` | toujours | `npm ci` → `npm run lint` → `npm test` → `npm run build` |
+| `backend` | toujours | `npm ci` → `npm run lint` → `npm test` |
+| `security` | toujours | Échoue si un fichier `.env` (autre que `.env.example`) est suivi par Git |
+| `docker` | PR et branches | Vérifie que les images client et serveur se construisent |
+| `publish` | merge sur `main` | Construit et publie les images sur GitHub Container Registry |
+
+Les jobs `docker` et `publish` ne démarrent que si `frontend`, `backend` et `security` sont verts.
+
+**Versions des images.** Chaque publication porte trois étiquettes :
+
+- `1.0.<numéro d'exécution>` : version lisible, qui augmente à chaque livraison ;
+- `sha-<commit>` : lien direct avec le commit livré ;
+- `latest` : dernière version.
+
+```
+ghcr.io/rayanee-sg/exam-planning-app/client:1.0.42
+ghcr.io/rayanee-sg/exam-planning-app/server:1.0.42
+```
+
+**Retour arrière (rollback).** Les anciennes versions restent disponibles : pour revenir en arrière, on relance l'image de la version précédente, par exemple `docker run -p 8080:80 ghcr.io/rayanee-sg/exam-planning-app/client:1.0.41`.
+
+**Exemple de problème détecté.** Lors d'une résolution de conflit Git, l'étape `npm test` du job frontend a disparu du fichier `ci.yml` : les tests du frontend ne tournaient plus. Le problème a été repéré en relisant le pipeline, puis corrigé (PR #9).
+
+---
+
+## Docker
+
+Chaque partie a son `Dockerfile` :
+
+- `client/Dockerfile` : build multi-étapes, Vite construit l'application puis Nginx la sert sur le port 80 ;
+- `server/Dockerfile` : image Node 20 Alpine, dépendances de production uniquement, port 5000.
+
+Construire et lancer en local :
+
+```bash
+docker build -t examplan-client ./client
+docker run -p 8080:80 examplan-client      # http://localhost:8080
+```
+
+Ou récupérer directement la dernière version publiée :
+
+```bash
+docker run -p 8080:80 ghcr.io/rayanee-sg/exam-planning-app/client:latest
+```
+
+---
+
+## Organisation du travail en équipe
+
+- **Une branche par fonctionnalité** : `feature/page-salles`, `feature/detection-conflits`, etc. Personne ne pousse directement sur `main`.
+- **Pull request obligatoire**, relue par un autre membre avant la fusion, avec une CI verte.
+- **Messages de commit** au format `type(partie): description`, par exemple `feat(client): page salles`, `fix(client): ...`, `test(client): ...`, `ci: ...`.
+- **Fichiers partagés** : `App.jsx` et `menus.js` sont gérés par une seule personne. Toute nouvelle bibliothèque (`package.json`) est annoncée à l'équipe pour éviter les conflits.
+- **Secrets** : le fichier `.env` n'est jamais commité. Seul `.env.example` l'est.
+
+---
+
+## Perspectives
+
+- Brancher le frontend sur l'API réelle (`VITE_USE_MOCK=false`) une fois le backend terminé.
+- Déplacer la détection des conflits côté serveur et enregistrer la durée de chaque génération pour la comparer d'une version à l'autre.
+- `docker-compose.yml` réunissant le client, le serveur et la base MySQL.
+- Déploiement automatique de la nouvelle version après publication de l'image.
+- Calendrier visuel, exports Excel, versions du planning et validation par le chef de département.
