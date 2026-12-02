@@ -4,25 +4,7 @@
 
 Ce projet s’inscrit dans le cadre du mini-projet du module DevOps. Au-delà de l’application elle-même, l’objectif principal est de mettre en pratique les différentes étapes du cycle de vie d’un projet logiciel : développement, tests, intégration et déploiement continus, livraison et maintenance.
 
-# ExamPlan : planification des examens
 
-Application web de planification des sessions d'examens : **quand, où et sous la surveillance de qui** se déroule chaque épreuve, sans conflit, avec des convocations claires pour les étudiants et les surveillants.
-
-Mini-projet du module DevOps. Le sujet de l'application est un support : l'accent est mis sur la manière de la construire, de la tester, de la livrer et de la maintenir.
-
----
-
-## Sommaire
-
-1. [Fonctionnalités](#fonctionnalités)
-2. [Architecture](#architecture)
-3. [Démarrage rapide](#démarrage-rapide)
-4. [Comptes de test](#comptes-de-test)
-5. [Tests](#tests)
-6. [Intégration et livraison continues](#intégration-et-livraison-continues)
-7. [Docker](#docker)
-8. [Organisation du travail en équipe](#organisation-du-travail-en-équipe)
-9. [Perspectives](#perspectives)
 
 ---
 
