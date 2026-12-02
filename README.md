@@ -4,6 +4,25 @@
 
 Ce projet s’inscrit dans le cadre du mini-projet du module DevOps. Au-delà de l’application elle-même, l’objectif principal est de mettre en pratique les différentes étapes du cycle de vie d’un projet logiciel : développement, tests, intégration et déploiement continus, livraison et maintenance.
 
+# ExamPlan : planification des examens
+
+Application web de planification des sessions d'examens : **quand, où et sous la surveillance de qui** se déroule chaque épreuve, sans conflit, avec des convocations claires pour les étudiants et les surveillants.
+
+Mini-projet du module DevOps. Le sujet de l'application est un support : l'accent est mis sur la manière de la construire, de la tester, de la livrer et de la maintenir.
+
+---
+
+## Sommaire
+
+1. [Fonctionnalités](#fonctionnalités)
+2. [Architecture](#architecture)
+3. [Démarrage rapide](#démarrage-rapide)
+4. [Comptes de test](#comptes-de-test)
+5. [Tests](#tests)
+6. [Intégration et livraison continues](#intégration-et-livraison-continues)
+7. [Docker](#docker)
+8. [Organisation du travail en équipe](#organisation-du-travail-en-équipe)
+9. [Perspectives](#perspectives)
 
 ---
 
@@ -19,9 +38,9 @@ Ce projet s’inscrit dans le cadre du mini-projet du module DevOps. Au-delà de
 | Détection des conflits (étudiant, salle, surveillant) avec alertes explicites | administration | OK |
 | Mesure du temps de vérification du planning | administration | OK |
 | Épreuves (module, groupes, date, créneau, salles, surveillants) | administration | EN COURS |
-| Convocations étudiant | étudiant | EN COURS |
-| Surveillances et indisponibilités | enseignant | EN COURS |
-| Planning officiel imprimable (PDF) | administration | EN COURS |
+| Convocations étudiant | étudiant | EN COURS  |
+| Surveillances et indisponibilités | enseignant | EN COURS  |
+| Planning officiel imprimable (PDF) | administration | EN COURS  |
 | Validation du planning | responsable de département | PREVU |
 | Gestion des utilisateurs | administrateur | PREVU |
 
@@ -47,6 +66,7 @@ exam-planning-app/
     ├── src/                   Routes, middlewares, configuration
     └── tests/                 Tests du backend (Vitest + Supertest)
 ```
+
 
 
 **Détection des conflits.** Le fichier `client/src/utils/conflits.js` contient des fonctions pures qui vérifient un planning :
@@ -90,6 +110,7 @@ Backend (dans `server/`) : `npm install`, puis `npm run dev`. Le serveur écoute
 
 ## Comptes de test
 
+Disponibles en mode simulé (`VITE_USE_MOCK=true`).
 
 | Identifiant | Mot de passe | Rôle | Page d'arrivée |
 |---|---|---|---|
@@ -107,15 +128,15 @@ Les tests tournent avec **Vitest**, en local (`npm test`) et dans la CI à chaqu
 
 Le sujet demande des **tests paramétrés sur des jeux de contraintes**. Ils sont écrits avec `it.each`, et chaque cas est nommé selon sa nature : **cas réalisable**, **cas impossible** ou **cas limite**.
 
-| Fichier ----> Ce qui est testé |
+| Fichier | Ce qui est testé |
 |---|---|
-| `client/src/utils/conflits.test.js`               ----> Détection des conflits : chevauchement de créneaux, groupe deux fois le même jour, intervalle trop court ou exactement égal au minimum, salle réservée deux fois, effectif supérieur ou égal à la capacité, surveillant dans deux salles |
-| `client/src/utils/ValidationSession.test.js`      ----> Validation d'une session : dates, jours ouvrés, format des créneaux, intervalle |
-| `client/src/services/salleService.test.js`        ----> Validation d'une salle : capacité nulle, négative, non entière |
-| `client/src/components/ui/ui.test.jsx`            ----> Rendu des composants réutilisables |
-| `client/src/utils/roles.test.js`, `menus.test.js` ----> Redirection et menu selon le rôle |
-| `server/tests/overlap.test.js`                    ----> Chevauchement de deux épreuves (backend) |
-| `server/tests/health.test.js`                     ---->  Route de santé `/health` |
+| `client/src/utils/conflits.test.js` | Détection des conflits : chevauchement de créneaux, groupe deux fois le même jour, intervalle trop court ou exactement égal au minimum, salle réservée deux fois, effectif supérieur ou égal à la capacité, surveillant dans deux salles |
+| `client/src/utils/ValidationSession.test.js` | Validation d'une session : dates, jours ouvrés, format des créneaux, intervalle |
+| `client/src/services/salleService.test.js` | Validation d'une salle : capacité nulle, négative, non entière |
+| `client/src/components/ui/ui.test.jsx` | Rendu des composants réutilisables |
+| `client/src/utils/roles.test.js`, `menus.test.js` | Redirection et menu selon le rôle |
+| `server/tests/overlap.test.js` | Chevauchement de deux épreuves (backend) |
+| `server/tests/health.test.js` | Route de santé `/health` |
 
 ---
 
@@ -123,7 +144,7 @@ Le sujet demande des **tests paramétrés sur des jeux de contraintes**. Ils son
 
 Fichier : `.github/workflows/ci.yml`. Déclenché à chaque push sur `main` ou sur une branche `feature/**`, et à chaque pull request. Un nouveau push annule l'exécution précédente de la même branche (`concurrency`), pour garder un pipeline rapide.
 
-| Job | Execution | Étapes à suivre |
+| Job | Quand | Étapes |
 |---|---|---|
 | `frontend` | toujours | `npm ci` → `npm run lint` → `npm test` → `npm run build` |
 | `backend` | toujours | `npm ci` → `npm run lint` → `npm test` |
@@ -189,3 +210,4 @@ docker run -p 8080:80 ghcr.io/rayanee-sg/exam-planning-app/client:latest
 - `docker-compose.yml` réunissant le client, le serveur et la base MySQL.
 - Déploiement automatique de la nouvelle version après publication de l'image.
 - Calendrier visuel, exports Excel, versions du planning et validation par le chef de département.
+
