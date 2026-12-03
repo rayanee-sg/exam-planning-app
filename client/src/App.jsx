@@ -12,6 +12,7 @@ import Calendrier from './pages/administration/Calendrier'
 import Documents from './pages/administration/Documents'
 import MesExamens from './pages/etudiant/MesExamens'
 import MesSurveillances from './pages/enseignant/MesSurveillances'
+import MonDepartement from './pages/departement/MonDepartement'
 
 export default function App() {
   return (
@@ -36,7 +37,7 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={['resp_dept']} />}>
-            <Route path="/departement" element={<Placeholder titre="Mon département" />} />
+            <Route path="/departement" element={<MonDepartement />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={['enseignant']} />}>
