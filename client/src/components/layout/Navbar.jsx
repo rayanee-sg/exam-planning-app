@@ -4,7 +4,7 @@ export default function Navbar({ onMenu }) {
   const { user, logout } = useAuth()
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4">
+    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 print:hidden">
       <button
         onClick={onMenu}
         aria-label="Ouvrir le menu"
