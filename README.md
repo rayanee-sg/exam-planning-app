@@ -167,6 +167,26 @@ docker build -t examplan-client ./client
 docker run -p 8080:80 examplan-client      # http://localhost:8080
 ```
 
+Pour démarrer le backend avec MySQL, créez un fichier `.env` à la racine du dépôt
+(il est ignoré par Git) :
+
+```env
+MYSQL_ROOT_PASSWORD=choose-a-local-root-password
+MYSQL_PASSWORD=choose-a-local-app-password
+```
+
+Puis lancez les services depuis cette même racine :
+
+```bash
+docker compose up --build
+```
+
+Compose attend que MySQL soit prêt avant de lancer le backend. Le schéma de
+[`database/schema.sql`](./database/schema.sql) est appliqué automatiquement à la
+première initialisation du volume `mysql_data`. Pour arrêter les services sans
+supprimer les données, utilisez `docker compose down`. Le backend est disponible
+sur `http://localhost:5000`.
+
 Ou récupérer directement la dernière version publiée :
 
 ```bash
