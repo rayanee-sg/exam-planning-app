@@ -10,6 +10,7 @@ import Conflits from './pages/administration/Conflits'
 import Epreuves from './pages/administration/Epreuves'
 import Calendrier from './pages/administration/Calendrier'
 import Documents from './pages/administration/Documents'
+import MesExamens from './pages/etudiant/MesExamens'
 
 export default function App() {
   return (
@@ -42,7 +43,7 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={['etudiant']} />}>
-            <Route path="/mes-examens" element={<Placeholder titre="Mes examens" />} />
+            <Route path="/mes-examens" element={<MesExamens />} />
           </Route>
 
           <Route path="/acces-refuse" element={<Placeholder titre="Accès refusé" />} />
