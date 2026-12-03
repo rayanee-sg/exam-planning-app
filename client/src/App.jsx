@@ -8,6 +8,7 @@ import Salles from './pages/Salles'
 import Sessions from './pages/administration/Sessions'
 import Conflits from './pages/administration/Conflits'
 import Epreuves from './pages/administration/Epreuves'
+import Calendrier from './pages/administration/Calendrier'
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
             <Route path="/salles" element={<Salles />} />
             <Route path="/sessions" element={<Sessions />} />
             <Route path="/epreuves" element={<Epreuves />} />
+            <Route path="/calendrier" element={<Calendrier />} />
             <Route path="/conflits" element={<Conflits />} />
           </Route>
 
