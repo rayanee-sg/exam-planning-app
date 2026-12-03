@@ -18,7 +18,7 @@ export default function Sidebar({ ouvert, onFermer }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-64 bg-blue-900 text-white flex flex-col transform transition-transform md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-30 w-64 bg-blue-900 text-white flex flex-col transform transition-transform md:static md:translate-x-0 print:hidden ${
           ouvert ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
