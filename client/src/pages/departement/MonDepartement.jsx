@@ -33,9 +33,6 @@ const COLONNES = [
 
 export default function MonDepartement() {
   const { user } = useAuth()
-  // Erreur volontaire pour tester l'échec du job ESLint dans la Pull Request (à supprimer ensuite)
-  const demoErreurCi = true
-
   const [epreuves, setEpreuves] = useState([])
   const [chargement, setChargement] = useState(true)
   const [erreur, setErreur] = useState('')
