@@ -4,4 +4,5 @@ build/
 .env
 .env.*
 !.env.example
+/docs/CONTEXT.md
 npm-debug.log*
