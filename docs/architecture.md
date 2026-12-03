@@ -46,11 +46,14 @@ exam-planning-app/
 ├── server/                 API REST Express
 │   ├── src/
 │   │   ├── config/         Chargement environnement et MySQL
-│   │   ├── database/       Schéma SQL
+│   │   ├── controllers/    Traitement des requêtes HTTP
+│   │   ├── models/         Accès aux tables MySQL
 │   │   ├── middleware/     Erreurs et route inconnue
 │   │   ├── routes/         Points d'entrée HTTP
+│   │   ├── services/       Logique applicative
 │   │   └── utils/          Fonctions métier serveur
 │   └── Dockerfile
+├── database/               Schéma SQL
 ├── docs/                   Documentation technique
 └── .github/workflows/      Pipeline CI/CD
 ```
@@ -194,7 +197,16 @@ Les paramètres proviennent de variables d'environnement :
 
 Le pool autorise jusqu'à dix connexions simultanées.
 
-### 4.4 Utilitaires serveur
+### 4.4 Modèles et accès aux données
+
+Chaque table du schéma dispose d'un module dans `server/src/models/`. Les modules
+déclarent leur clé primaire et délèguent les opérations SQL courantes à
+`baseModel.js` : lecture paginée et filtrée, recherche par clé primaire, création,
+mise à jour et suppression. Les valeurs sont transmises comme paramètres SQL ;
+les clés primaires composites sont prises en charge. Les colonnes générées par
+MySQL ne peuvent pas être écrites depuis les modèles.
+
+### 4.5 Utilitaires serveur
 
 [overlap.js](../server/src/utils/overlap.js) fournit la détection de chevauchement
 entre deux intervalles horaires en minutes. Elle constitue la base à réutiliser dans
@@ -203,7 +215,7 @@ une future validation serveur des affectations.
 ## 5. Modèle de données
 
 Le schéma relationnel MySQL est défini dans
-[schema.sql](../server/src/database/schema.sql). Il couvre les domaines suivants :
+[schema.sql](../database/schema.sql). Il couvre les domaines suivants :
 
 | Domaine | Tables principales |
 |---|---|
