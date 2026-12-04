@@ -1,6 +1,7 @@
 function createHttpError(status, message) {
   const error = new Error(message);
   error.status = status;
+  error.expose = true;
   return error;
 }
 
@@ -58,6 +59,7 @@ function asyncHandler(handler) {
     } catch (error) {
       if (error instanceof TypeError && !error.status) {
         error.status = 400;
+        error.expose = true;
       }
       next(error);
     }
