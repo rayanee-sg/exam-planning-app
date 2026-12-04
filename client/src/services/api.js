@@ -18,6 +18,12 @@ export async function api(path, { method = 'GET', body } = {}) {
     localStorage.clear()
     window.location.href = '/login'
   }
-  if (!res.ok) throw new Error(data.message || 'Une erreur est survenue')
+  if (!res.ok) {
+    const message =
+      (typeof data.error === 'string' && data.error) ||
+      (typeof data.message === 'string' && data.message) ||
+      'Une erreur est survenue'
+    throw new Error(message)
+  }
   return data
 }

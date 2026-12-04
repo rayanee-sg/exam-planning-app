@@ -86,7 +86,54 @@ Ouvrir http://localhost:5173.
 | `npm test` | Lance les tests automatiques (Vitest) |
 | `npm run build` | Construit la version de production dans `dist/` |
 
-Backend (dans `server/`) : `npm install`, puis `npm run dev`. Le serveur écoute sur le port défini par `PORT` (5000 par défaut).
+Configuration locale et Docker : copiez le fichier racine `.env.example` vers
+`.env`, définissez `MYSQL_PASSWORD` et `MYSQL_ROOT_PASSWORD`, puis générez un
+secret JWT avec `openssl rand -base64 48` et placez-le dans `JWT_SECRET`. Le
+serveur local lit ce même fichier `.env`; il refuse de démarrer si le secret est
+absent ou fait moins de 32 caractères. Ne renseignez pas de secret dans
+`.env.example` et ne le commitez jamais.
+
+Pour le développement local, adaptez `MYSQL_USER`, `MYSQL_HOST` et `MYSQL_PORT`
+à votre instance MySQL, puis lancez `npm install` et `npm run dev` dans
+`server/`. Le serveur écoute sur le port défini par `PORT` (5000 par défaut).
+
+### API et autorisations
+
+La route de santé est disponible sur `GET /health`. La connexion se fait sur
+`POST /api/auth/login` avec `{ "identifiant": "...", "motDePasse": "..." }`;
+l'identifiant peut être l'email, le numéro étudiant ou le matricule enseignant.
+Les routes des ressources suivent le nom de leur table (`/api/groups`,
+`/api/exam_sessions`, etc.) et acceptent les opérations `GET`, `POST`, `PATCH`
+et `DELETE`. Toute route de ressource exige un Bearer token.
+
+L'accès est refusé par défaut. Chaque opération exige une permission telle que
+`groups.read` ou `exam_sessions.update`, liée à un rôle dans `role_permissions`.
+Seules les affectations globales (`user_roles.department_id IS NULL`) sont
+prises en charge par ces routes; les rôles départementaux nécessitent encore un
+filtrage des données par département avant d'être utilisés.
+
+Après création du schéma, provisionnez l'administrateur initial une seule fois.
+Pour Docker Compose, définissez `BOOTSTRAP_ADMIN_EMAIL`,
+`BOOTSTRAP_ADMIN_FIRST_NAME`, `BOOTSTRAP_ADMIN_LAST_NAME` et un
+`BOOTSTRAP_ADMIN_PASSWORD` fort dans le fichier `.env`, puis exécutez :
+
+```bash
+docker compose --profile bootstrap run --rm bootstrap
+```
+
+En local, définissez ces mêmes variables dans le `.env` racine, puis exécutez
+`npm run bootstrap:admin` depuis `server/`. Le bootstrap crée l'utilisateur
+avec le hachage scrypt existant et accorde au rôle `admin_systeme` les seules
+permissions CRUD des ressources API. Il est transactionnel et idempotent : une
+réexécution pour le même administrateur ne modifie rien; il refuse d'écraser
+un administrateur existant ou de promouvoir silencieusement un compte existant.
+Les variables de bootstrap ne sont pas transmises au serveur web dans Compose.
+Les rôles non-administrateurs peuvent être créés avec
+`database/seed_api_permissions.sql`; leurs permissions doivent être accordées
+explicitement.
+
+Les créations et changements de mot de passe via `/api/users` acceptent le
+champ `password`; le serveur ne permet pas d'écrire directement `password_hash`.
 
 ---
 
@@ -167,13 +214,17 @@ docker build -t examplan-client ./client
 docker run -p 8080:80 examplan-client      # http://localhost:8080
 ```
 
-Pour démarrer le backend avec MySQL, créez un fichier `.env` à la racine du dépôt
-(il est ignoré par Git) :
+Pour démarrer le backend avec MySQL, créez le fichier `.env` racine à partir de
+`.env.example` (il est ignoré par Git) et renseignez au minimum :
 
 ```env
 MYSQL_ROOT_PASSWORD=choose-a-local-root-password
 MYSQL_PASSWORD=choose-a-local-app-password
+JWT_SECRET=output-of-openssl-rand-base64-48
 ```
+
+`JWT_SECRET` doit contenir au moins 32 caractères. La commande de génération
+est `openssl rand -base64 48`; ne réutilisez pas l'exemple ci-dessus.
 
 Puis lancez les services depuis cette même racine :
 

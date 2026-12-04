@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "bootstrap:admin": "node src/scripts/bootstrapAdmin.js",
     "lint": "eslint .",
     "test": "vitest run"
   },
