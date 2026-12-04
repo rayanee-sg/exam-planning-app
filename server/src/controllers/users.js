@@ -1,7 +1,7 @@
-import model from "../models/users.js";
+import service from "../services/users.js";
 import { createCrudController } from "./createCrudController.js";
 
-const controller = createCrudController(model, {
+const controller = createCrudController(service, {
   serialize: ({ password_hash: _passwordHash, ...user }) => user,
 });
 
