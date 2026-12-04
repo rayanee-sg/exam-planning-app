@@ -1,5 +1,10 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/config/database.js", () => ({
+  databasePool: { query: vi.fn().mockResolvedValue([[{ 1: 1 }]]) },
+}));
+
 import app from "../src/app.js";
 
 describe("API routes", () => {
