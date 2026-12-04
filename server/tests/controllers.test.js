@@ -16,11 +16,11 @@ function createResponse() {
 describe("createCrudController", () => {
   it("paginates list requests and serializes records", async () => {
     const records = [{ id: 1, password_hash: "secret", first_name: "Amina" }];
-    const model = {
+    const service = {
       primaryKey: ["id"],
-      findAll: vi.fn().mockResolvedValue(records),
+      list: vi.fn().mockResolvedValue(records),
     };
-    const controller = createCrudController(model, {
+    const controller = createCrudController(service, {
       serialize: ({ password_hash: _passwordHash, ...user }) => user,
     });
     const response = createResponse();
@@ -31,18 +31,18 @@ describe("createCrudController", () => {
       vi.fn(),
     );
 
-    expect(model.findAll).toHaveBeenCalledWith({ limit: 25, offset: 10 });
+    expect(service.list).toHaveBeenCalledWith({ limit: 25, offset: 10 });
     expect(response.json).toHaveBeenCalledWith([
       { id: 1, first_name: "Amina" },
     ]);
   });
 
   it("resolves composite keys and returns 404 for missing records", async () => {
-    const model = {
+    const service = {
       primaryKey: ["role_id", "permission_id"],
-      findByPrimaryKey: vi.fn().mockResolvedValue(null),
+      getById: vi.fn().mockResolvedValue(null),
     };
-    const controller = createCrudController(model);
+    const controller = createCrudController(service);
     const response = createResponse();
     const next = vi.fn();
 
@@ -52,7 +52,7 @@ describe("createCrudController", () => {
       next,
     );
 
-    expect(model.findByPrimaryKey).toHaveBeenCalledWith({
+    expect(service.getById).toHaveBeenCalledWith({
       role_id: "2",
       permission_id: "7",
     });
@@ -62,12 +62,12 @@ describe("createCrudController", () => {
   });
 
   it("validates pagination and creates records with a 201 response", async () => {
-    const model = {
+    const service = {
       primaryKey: ["id"],
-      findAll: vi.fn(),
+      list: vi.fn(),
       create: vi.fn().mockResolvedValue({ insertId: 12, affectedRows: 1 }),
     };
-    const controller = createCrudController(model);
+    const controller = createCrudController(service);
     const invalidRequestResponse = createResponse();
     const invalidNext = vi.fn();
 
@@ -79,12 +79,12 @@ describe("createCrudController", () => {
     expect(invalidNext).toHaveBeenCalledWith(
       expect.objectContaining({ status: 400 }),
     );
-    expect(model.findAll).not.toHaveBeenCalled();
+    expect(service.list).not.toHaveBeenCalled();
 
     const response = createResponse();
     await controller.create({ body: { name: "Group A" } }, response, vi.fn());
 
-    expect(model.create).toHaveBeenCalledWith({ name: "Group A" });
+    expect(service.create).toHaveBeenCalledWith({ name: "Group A" });
     expect(response.status).toHaveBeenCalledWith(201);
     expect(response.json).toHaveBeenCalledWith({
       message: "Record created",

@@ -64,8 +64,8 @@ function asyncHandler(handler) {
   };
 }
 
-export function createCrudController(model, { serialize = (record) => record } = {}) {
-  const primaryKey = model.primaryKey;
+export function createCrudController(service, { serialize = (record) => record } = {}) {
+  const primaryKey = service.primaryKey;
 
   return {
     getAll: asyncHandler(async (request, response) => {
@@ -75,13 +75,13 @@ export function createCrudController(model, { serialize = (record) => record } =
         throw createHttpError(400, "limit must not exceed 100");
       }
 
-      const records = await model.findAll({ limit, offset });
+      const records = await service.list({ limit, offset });
       response.json(records.map(serialize));
     }),
 
     getById: asyncHandler(async (request, response) => {
       const key = readPrimaryKey(request, primaryKey);
-      const record = await model.findByPrimaryKey(key);
+      const record = await service.getById(key);
       if (!record) {
         throw createHttpError(404, "Record not found");
       }
@@ -91,7 +91,7 @@ export function createCrudController(model, { serialize = (record) => record } =
 
     create: asyncHandler(async (request, response) => {
       assertBody(request.body);
-      const result = await model.create(request.body);
+      const result = await service.create(request.body);
       const responseBody = { message: "Record created" };
 
       if (result.insertId !== undefined && result.insertId !== 0) {
@@ -104,9 +104,9 @@ export function createCrudController(model, { serialize = (record) => record } =
     update: asyncHandler(async (request, response) => {
       const key = readPrimaryKey(request, primaryKey);
       assertBody(request.body);
-      await model.updateByPrimaryKey(key, request.body);
+      await service.update(key, request.body);
 
-      const record = await model.findByPrimaryKey(key);
+      const record = await service.getById(key);
       if (!record) {
         throw createHttpError(404, "Record not found");
       }
@@ -116,7 +116,7 @@ export function createCrudController(model, { serialize = (record) => record } =
 
     remove: asyncHandler(async (request, response) => {
       const key = readPrimaryKey(request, primaryKey);
-      const result = await model.deleteByPrimaryKey(key);
+      const result = await service.remove(key);
       if (result.affectedRows === 0) {
         throw createHttpError(404, "Record not found");
       }

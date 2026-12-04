@@ -1,7 +1,7 @@
-import model from "../models/planning_version_departments.js";
+import service from "../services/planning_version_departments.js";
 import { createCrudController } from "./createCrudController.js";
 
-const controller = createCrudController(model);
+const controller = createCrudController(service);
 
 export const { getAll, getById, create, update, remove } = controller;
 export default controller;
