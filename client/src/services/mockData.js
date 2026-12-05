@@ -60,8 +60,8 @@ export const epreuves = [
     id: 2, module: 'Algo3', promo: 'ING 2',
     date: '2027-01-12', debut: '12:30', fin: '14:00',
     salles: [
-      { salle: 'A26', groupes: ['G1', 'G2'], effectif: 68, surveillants: ['M. Larbi', 'Dr Mansouri', 'Mme Ouali'] },
-      { salle: 'A16', groupes: ['G3', 'G4'], effectif: 64, surveillants: ['M. Saidi', 'Dr Toumi', 'Mme Yahiaoui'] },
+      { salle: 'A26', groupes: ['G1', 'G2'], effectif: 68, surveillants: ['Dr Djebari ', 'Dr Mir', 'Dr Slimani'] },
+      { salle: 'A16', groupes: ['G3', 'G4'], effectif: 64, surveillants: ['Dr Moketfi', 'Dr Bouchebbah', 'Pr Farah'] },
     ],
   },
   {
@@ -69,15 +69,15 @@ export const epreuves = [
     id: 3, module: 'Bases de données', promo: 'L3',
     date: '2027-01-12', debut: '12:30', fin: '14:00',
     salles: [
-      { salle: 'A26', groupes: ['G1'], effectif: 35, surveillants: ['M. Zerrouki', 'Mme Kaci'] },
+      { salle: 'A26', groupes: ['G1'], effectif: 35, surveillants: ['Dr Bennai', 'Dr Bedjou', 'Pr Farah'] },
     ],
   },
   {
     id: 4, module: 'Proba/Stat2', promo: 'ING 2',
     date: '2027-01-16', debut: '08:30', fin: '10:00',
     salles: [
-      { salle: 'A26', groupes: ['G1', 'G2'], effectif: 68, surveillants: ['Dr Cherif', 'M. Ferhat', 'Mme Kaci'] },
-      { salle: 'A16', groupes: ['G3', 'G4'], effectif: 64, surveillants: ['M. Belkacem', 'Mme Djouadi', 'Dr Hamidi'] },
+      { salle: 'A26', groupes: ['G1', 'G2'], effectif: 68, surveillants: ['Dr Bennai', 'Dr Bedjou', 'Pr Farah'] },
+      { salle: 'A16', groupes: ['G3', 'G4'], effectif: 64, surveillants: ['Dr Bennai', 'Dr Bedjou', 'Pr Farah'] },
     ],
   },
   {
@@ -85,15 +85,15 @@ export const epreuves = [
     id: 5, module: 'Analyse1', promo: 'ING 1',
     date: '2027-01-16', debut: '08:30', fin: '10:00',
     salles: [
-      { salle: 'A12', groupes: ['G1', 'G2'], effectif: 40, surveillants: ['M. Ferhat', 'Mme Ouali'] },
+      { salle: 'A12', groupes: ['G1', 'G2'], effectif: 40, surveillants: ['Mme Gadouche', 'Pr.Hamza'] },
     ],
   },
   {
     id: 6, module: 'POO1', promo: 'ING 2',
     date: '2027-01-26', debut: '12:30', fin: '14:00',
     salles: [
-      { salle: 'A26', groupes: ['G1', 'G2'], effectif: 68, surveillants: ['M. Belkacem', 'M. Larbi', 'Dr Toumi'] },
-      { salle: 'A16', groupes: ['G3', 'G4'], effectif: 64, surveillants: ['Mme Amrani', 'M. Ferhat', 'M. Saidi'] },
+      { salle: 'A26', groupes: ['G1', 'G2'], effectif: 68, surveillants: ['Dr Achroufene', 'Dr.Bennai', 'Mme Cherifi'] },
+      { salle: 'A16', groupes: ['G3', 'G4'], effectif: 64, surveillants: ['Dr Mir', 'Pr.Farah', 'Pr.Hamza'] },
     ],
   },
   {
@@ -101,8 +101,8 @@ export const epreuves = [
     id: 7, module: 'Entrepreneuriat', promo: 'ING 2',
     date: '2027-01-27', debut: '08:30', fin: '10:00',
     salles: [
-      { salle: 'A26', groupes: ['G1', 'G2'], effectif: 68, surveillants: ['Mme Kaci', 'Dr Toumi', 'Dr Cherif'] },
-      { salle: 'A16', groupes: ['G3', 'G4'], effectif: 64, surveillants: ['Dr Hamidi', 'Mme Ouali', 'Mme Djouadi'] },
+      { salle: 'A26', groupes: ['G1', 'G2'], effectif: 68, surveillants: ['Dr Bennai', 'Dr Bedjou', 'Pr Farah'] },
+      { salle: 'A16', groupes: ['G3', 'G4'], effectif: 64, surveillants: ['Dr Djebari', 'Dr Bouchebbah', 'Mme Gadouche'] },
     ],
   },
 ]
