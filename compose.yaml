@@ -34,6 +34,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  client:
+    build: ./client
+    ports:
+      - "8080:80"
+    depends_on:
+      - server
+
 
   bootstrap:
     build: ./server
