@@ -8,4 +8,9 @@ export const databasePool = mysql.createPool({
   database: process.env.MYSQL_DATABASE || "my_app",
   waitForConnections: true,
   connectionLimit: 10,
+  // Connexion chiffrée pour les bases hébergées (TiDB Cloud, etc.)
+  ssl:
+    process.env.MYSQL_SSL === "true"
+      ? { minVersion: "TLSv1.2", rejectUnauthorized: true }
+      : undefined,
 });
