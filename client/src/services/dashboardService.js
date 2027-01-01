@@ -1,8 +1,10 @@
-import { api } from './api'
+import { listerTout } from './apiOutils'
+import { chargerPlanning } from './epreuveService'
+import { detecterConflits } from '../utils/conflits'
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
-// Données fictives, à supprimer quand le backend sera prêt
+// Données fictives. parNiveau sert aussi en mode API : le backend ne connaît pas les niveaux (L1, M1...)
 const DONNEES_TEST = {
   session: { nom: 'Session S1 2026-2027', type: 'S1' },
   version: { numero: 3, statut: 'brouillon' },
@@ -25,10 +27,57 @@ const DONNEES_TEST = {
   ],
 }
 
+const STATUTS = {
+  DRAFT: 'brouillon',
+  SUBMITTED: 'en_validation',
+  APPROVED: 'valide',
+  REJECTED: 'refuse',
+  PUBLISHED: 'publie',
+  ARCHIVED: 'archive',
+}
+
+// Lignes du backend -> données du tableau de bord
+export function depuisApi({ session, version, epreuves, capacites, examens = [], generations = [], journal = [] }) {
+  const deLaVersion = (x) => x.planning_version_id === version?.id
+  const recentDAbord = (champ) => (a, b) => b[champ].localeCompare(a[champ])
+  const nbExamens = examens.filter((e) => e.exam_session_id === session?.id).length
+  const generation = generations
+    .filter((g) => deLaVersion(g) && g.duration_ms !== null)
+    .sort(recentDAbord('started_at'))[0]
+  const regles = { intervalleMinJours: session?.intervalle_min_jours ?? 2 }
+
+  return {
+    session: session && { nom: session.nom, type: session.type },
+    version: version && { numero: version.version_number, statut: STATUTS[version.status] },
+    epreuvesPlacees: epreuves.length,
+    epreuvesNonPlacees: Math.max(0, nbExamens - epreuves.length),
+    // Même calcul que la page Conflits, pour afficher le même nombre
+    conflits: detecterConflits(epreuves, capacites, regles).length,
+    dureeGenerationSecondes: generation ? generation.duration_ms / 1000 : null,
+    parNiveau: DONNEES_TEST.parNiveau,
+    niveauxFictifs: true,
+    activite: journal
+      .filter(deLaVersion)
+      .sort(recentDAbord('created_at'))
+      .slice(0, 5)
+      .map((j) => ({
+        id: j.id,
+        texte: `${j.action} · ${j.entity_type}${j.entity_id ? ` n° ${j.entity_id}` : ''}`,
+        date: new Date(j.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
+      })),
+  }
+}
+
 export async function getDashboard() {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 400))
     return DONNEES_TEST
   }
-  return api('/dashboard')
+  const [planning, examens, generations, journal] = await Promise.all([
+    chargerPlanning(),
+    listerTout('/exams'),
+    listerTout('/planning_generation_runs'),
+    listerTout('/planning_change_logs'),
+  ])
+  return depuisApi({ ...planning, examens, generations, journal })
 }

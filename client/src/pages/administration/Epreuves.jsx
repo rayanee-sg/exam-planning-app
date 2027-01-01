@@ -5,12 +5,15 @@ import Input from '../../components/ui/Input'
 import Modal from '../../components/ui/Modal'
 import Table from '../../components/ui/Table'
 import Alert from '../../components/ui/Alert'
-import { creerService } from '../../services/crudService'
-import { capacites, epreuves as epreuvesTest, sessions } from '../../services/mockData'
+import {
+  ECRITURE_COMPLETE,
+  chargerPlanning,
+  creerEpreuve,
+  modifierEpreuve,
+  supprimerEpreuve,
+} from '../../services/epreuveService'
 import { detecterConflits } from '../../utils/conflits'
 import { validerEpreuve } from '../../utils/ValidationEpreuve'
-
-const epreuveService = creerService('/epreuves', epreuvesTest)
 
 const COLONNES = [
   { key: 'module', label: 'Module' },
@@ -48,6 +51,8 @@ function decouperListe(texte) {
 
 export default function Epreuves() {
   const [epreuves, setEpreuves] = useState([])
+  const [session, setSession] = useState(null)
+  const [capacites, setCapacites] = useState({})
   const [chargement, setChargement] = useState(true)
   const [message, setMessage] = useState(null)
 
@@ -62,9 +67,12 @@ export default function Epreuves() {
   const [epreuveASupprimer, setEpreuveASupprimer] = useState(null)
 
   useEffect(() => {
-    epreuveService
-      .lister()
-      .then(setEpreuves)
+    chargerPlanning()
+      .then((planning) => {
+        setEpreuves(planning.epreuves)
+        setSession(planning.session)
+        setCapacites(planning.capacites)
+      })
       .catch((err) => setMessage({ type: 'error', texte: err.message }))
       .finally(() => setChargement(false))
   }, [])
@@ -118,6 +126,10 @@ export default function Epreuves() {
   async function enregistrer(e) {
     e.preventDefault()
     const erreursTrouvees = validerEpreuve(form)
+    // Sans écriture complète, seuls la date et l'horaire sont modifiables : on ne vérifie qu'eux
+    if (!ECRITURE_COMPLETE) {
+      for (const champ of ['module', 'promo', 'salles']) delete erreursTrouvees[champ]
+    }
     setErreurs(erreursTrouvees)
     if (Object.keys(erreursTrouvees).length > 0) return
 
@@ -138,17 +150,17 @@ export default function Epreuves() {
     setEnregistrement(true)
     try {
       if (epreuveEnCours) {
-        const modifiee = await epreuveService.modifier(epreuveEnCours.id, donnees)
+        const modifiee = await modifierEpreuve(epreuveEnCours, donnees)
         setEpreuves(epreuves.map((ep) => (ep.id === modifiee.id ? modifiee : ep)))
         setMessage({ type: 'success', texte: `L'épreuve « ${modifiee.module} » a été modifiée.` })
       } else {
-        const nouvelle = await epreuveService.creer(donnees)
+        const nouvelle = await creerEpreuve(donnees)
         setEpreuves([...epreuves, nouvelle])
         setMessage({ type: 'success', texte: `L'épreuve « ${nouvelle.module} » a été créée.` })
       }
       setModalOuverte(false)
     } catch (err) {
-      setMessage({ type: 'error', texte: err.message })
+      setErreurs({ envoi: err.message })
     } finally {
       setEnregistrement(false)
     }
@@ -156,7 +168,7 @@ export default function Epreuves() {
 
   async function confirmerSuppression() {
     try {
-      await epreuveService.supprimer(epreuveASupprimer.id)
+      await supprimerEpreuve(epreuveASupprimer.id)
       setEpreuves(epreuves.filter((ep) => ep.id !== epreuveASupprimer.id))
       setMessage({ type: 'success', texte: `L'épreuve « ${epreuveASupprimer.module} » a été supprimée.` })
     } catch (err) {
@@ -167,7 +179,7 @@ export default function Epreuves() {
   }
 
   // Détection en direct des conflits sur la liste courante
-  const regles = { intervalleMinJours: sessions[0]?.intervalle_min_jours ?? 2 }
+  const regles = { intervalleMinJours: session?.intervalle_min_jours ?? 2 }
   const conflits = detecterConflits(epreuves, capacites, regles)
   const idsEnConflit = new Set(conflits.flatMap((c) => c.epreuves))
 
@@ -221,8 +233,15 @@ export default function Epreuves() {
             Planification des modules, répartition multi-salles et surveillants
           </p>
         </div>
-        <Button onClick={ouvrirAjout}>+ Nouvelle épreuve</Button>
+        {ECRITURE_COMPLETE && <Button onClick={ouvrirAjout}>+ Nouvelle épreuve</Button>}
       </div>
+
+      {!ECRITURE_COMPLETE && (
+        <Alert type="info">
+          Vous pouvez changer la date et l&apos;horaire d&apos;une épreuve. L&apos;ajout, la suppression et le
+          changement de salles, de groupes ou de surveillants ne sont pas encore reliés au serveur.
+        </Alert>
+      )}
 
       {!chargement && conflits.length > 0 && (
         <Alert type="error">
@@ -275,7 +294,11 @@ export default function Epreuves() {
           columns={COLONNES}
           rows={lignes}
           onEdit={ouvrirModification}
-          onDelete={(ligne) => setEpreuveASupprimer(epreuves.find((ep) => ep.id === ligne.id))}
+          onDelete={
+            ECRITURE_COMPLETE
+              ? (ligne) => setEpreuveASupprimer(epreuves.find((ep) => ep.id === ligne.id))
+              : undefined
+          }
         />
       )}
 
@@ -286,10 +309,10 @@ export default function Epreuves() {
         title={epreuveEnCours ? "Modifier l'épreuve" : 'Nouvelle épreuve'}
       >
         <form onSubmit={enregistrer} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1" noValidate>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <fieldset disabled={!ECRITURE_COMPLETE} className="grid grid-cols-1 sm:grid-cols-2 gap-3 disabled:opacity-60">
             <Input label="Module" value={form.module} onChange={changerChamp('module')} error={erreurs.module} />
             <Input label="Promotion (ex : ING 2)" value={form.promo} onChange={changerChamp('promo')} error={erreurs.promo} />
-          </div>
+          </fieldset>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input label="Date" type="date" value={form.date} onChange={changerChamp('date')} error={erreurs.date} />
@@ -298,7 +321,7 @@ export default function Epreuves() {
           </div>
           {erreurs.horaire && <p className="-mt-2 text-sm text-red-600">{erreurs.horaire}</p>}
 
-          <div className="space-y-3 pt-1">
+          <fieldset disabled={!ECRITURE_COMPLETE} className="space-y-3 pt-1 disabled:opacity-60">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-slate-700">Salles, groupes &amp; surveillants</span>
               <Button variant="secondary" onClick={ajouterSalle}>
@@ -391,7 +414,9 @@ export default function Epreuves() {
             })}
 
             {erreurs.salles && <p className="text-sm text-red-600">{erreurs.salles}</p>}
-          </div>
+          </fieldset>
+
+          {erreurs.envoi && <Alert type="error">{erreurs.envoi}</Alert>}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setModalOuverte(false)}>
