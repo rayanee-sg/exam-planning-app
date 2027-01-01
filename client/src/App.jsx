@@ -3,6 +3,7 @@ import ProtectedRoute from './routes/ProtectedRoute'
 import AppLayout from './components/layout/AppLayout'
 import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
+import Utilisateurs from './pages/admin/Utilisateurs'
 import Dashboard from './pages/administration/Dashboard'
 import Salles from './pages/Salles'
 import Sessions from './pages/administration/Sessions'
@@ -10,8 +11,10 @@ import Conflits from './pages/administration/Conflits'
 import Epreuves from './pages/administration/Epreuves'
 import Calendrier from './pages/administration/Calendrier'
 import Documents from './pages/administration/Documents'
+import Versions from './pages/administration/Versions'
 import MesExamens from './pages/etudiant/MesExamens'
 import MesSurveillances from './pages/enseignant/MesSurveillances'
+import MesIndisponibilites from './pages/enseignant/MesIndisponibilites'
 import MonDepartement from './pages/departement/MonDepartement'
 
 export default function App() {
@@ -23,7 +26,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route element={<ProtectedRoute roles={['admin_systeme']} />}>
-            <Route path="/utilisateurs" element={<Placeholder titre="Gestion des utilisateurs" />} />
+            <Route path="/utilisateurs" element={<Utilisateurs />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={['administration']} />}>
@@ -33,6 +36,7 @@ export default function App() {
             <Route path="/epreuves" element={<Epreuves />} />
             <Route path="/calendrier" element={<Calendrier />} />
             <Route path="/documents" element={<Documents />} />
+            <Route path="/versions" element={<Versions />} />
             <Route path="/conflits" element={<Conflits />} />
           </Route>
 
@@ -42,6 +46,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute roles={['enseignant']} />}>
             <Route path="/mes-surveillances" element={<MesSurveillances />} />
+            <Route path="/mes-indisponibilites" element={<MesIndisponibilites />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={['etudiant']} />}>

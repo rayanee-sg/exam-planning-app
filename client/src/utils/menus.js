@@ -11,6 +11,7 @@ const MENUS = {
     { chemin: '/calendrier', libelle: 'Calendrier', icone: '🗓️', groupe: 'Planification' },
     { chemin: '/conflits', libelle: 'Conflits', icone: '⚠️', groupe: 'Planification' },
     { chemin: '/documents', libelle: 'Documents', icone: '📄', groupe: 'Suivi' },
+    { chemin: '/versions', libelle: 'Versions', icone: '🕘', groupe: 'Suivi' },
     { chemin: '/salles', libelle: 'Salles', icone: '🏫', groupe: 'Référentiel' },
   ],
   resp_dept: [
@@ -18,6 +19,7 @@ const MENUS = {
   ],
   enseignant: [
     { chemin: '/mes-surveillances', libelle: 'Mes surveillances', icone: '👁️', groupe: 'Mes espaces' },
+    { chemin: '/mes-indisponibilites', libelle: 'Mes indisponibilités', icone: '🚫', groupe: 'Mes espaces' },
   ],
   etudiant: [
     { chemin: '/mes-examens', libelle: 'Mes examens', icone: '🎓', groupe: 'Mes espaces' },

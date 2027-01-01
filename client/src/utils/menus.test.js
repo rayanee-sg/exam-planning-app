@@ -8,7 +8,7 @@ describe('menuPour', () => {
 
   it("combine les liens d'un chef de département enseignant", () => {
     const chemins = menuPour(['enseignant', 'resp_dept']).map((l) => l.chemin)
-    expect(chemins).toEqual(['/departement', '/mes-surveillances'])
+    expect(chemins).toEqual(['/departement', '/mes-surveillances', '/mes-indisponibilites'])
   })
 
   it('renvoie un menu vide sans rôle', () => {
@@ -17,9 +17,21 @@ describe('menuPour', () => {
 })
 
 describe('groupesPour', () => {
+  it("range les deux pages de l'enseignant dans « Mes espaces »", () => {
+    const groupes = groupesPour(['enseignant'])
+    expect(groupes.map((g) => [g.nom, g.liens.map((l) => l.libelle)])).toEqual([
+      ['Mes espaces', ['Mes surveillances', 'Mes indisponibilités']],
+    ])
+  })
+
   it("regroupe les liens de l'administration par thème", () => {
     const noms = groupesPour(['administration']).map((g) => g.nom)
     expect(noms).toEqual(['Principal', 'Planification', 'Suivi', 'Référentiel'])
+  })
+
+  it('range Documents et Versions dans « Suivi »', () => {
+    const suivi = groupesPour(['administration']).find((g) => g.nom === 'Suivi')
+    expect(suivi.liens.map((l) => l.chemin)).toEqual(['/documents', '/versions'])
   })
 })
 

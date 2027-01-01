@@ -3,18 +3,10 @@ import { Link } from 'react-router-dom'
 import { getDashboard } from '../../services/dashboardService'
 import { useAuth } from '../../context/AuthContext'
 import { LIBELLES_NIVEAUX } from '../../utils/niveaux'
+import { STATUTS_VERSION } from '../../utils/versions'
 import Button from '../../components/ui/Button'
 import Alert from '../../components/ui/Alert'
 import logo from '../../assets/logo-univ.png'
-
-const STATUTS = {
-  brouillon: { libelle: 'Brouillon', style: 'bg-slate-200 text-slate-700' },
-  en_validation: { libelle: 'En validation', style: 'bg-amber-100 text-amber-800' },
-  valide: { libelle: 'Validé', style: 'bg-blue-100 text-blue-800' },
-  refuse: { libelle: 'Refusé', style: 'bg-red-100 text-red-800' },
-  publie: { libelle: 'Publié', style: 'bg-green-100 text-green-800' },
-  archive: { libelle: 'Archivé', style: 'bg-slate-200 text-slate-700' },
-}
 
 const RACCOURCIS = [
   { chemin: '/sessions', titre: 'Sessions', texte: 'Périodes, créneaux et règles' },
@@ -22,6 +14,7 @@ const RACCOURCIS = [
   { chemin: '/calendrier', titre: 'Calendrier', texte: 'Vue agenda du planning' },
   { chemin: '/conflits', titre: 'Conflits', texte: 'Alertes à corriger' },
   { chemin: '/documents', titre: 'Documents', texte: 'Convocations et exports' },
+  { chemin: '/versions', titre: 'Versions', texte: 'Suivi des versions du planning' },
 ]
 
 function Carte({ icone, titre, valeur, alerte = false }) {
@@ -64,7 +57,7 @@ export default function Dashboard() {
   if (erreur) return <Alert type="error">{erreur}</Alert>
   if (!donnees) return <p className="text-slate-500">Chargement...</p>
 
-  const statut = STATUTS[donnees.version?.statut]
+  const statut = STATUTS_VERSION[donnees.version?.statut]
   const total = donnees.epreuvesPlacees + donnees.epreuvesNonPlacees
   const pourcentage = total === 0 ? 0 : Math.round((donnees.epreuvesPlacees / total) * 100)
   const dateDuJour = new Date().toLocaleDateString('fr-FR', {
