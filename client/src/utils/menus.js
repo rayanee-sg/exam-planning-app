@@ -11,6 +11,7 @@ const MENUS = {
     { chemin: '/calendrier', libelle: 'Calendrier', icone: '🗓️', groupe: 'Planification' },
     { chemin: '/conflits', libelle: 'Conflits', icone: '⚠️', groupe: 'Planification' },
     { chemin: '/documents', libelle: 'Documents', icone: '📄', groupe: 'Suivi' },
+    { chemin: '/versions', libelle: 'Versions', icone: '🕘', groupe: 'Suivi' },
     { chemin: '/salles', libelle: 'Salles', icone: '🏫', groupe: 'Référentiel' },
   ],
   resp_dept: [

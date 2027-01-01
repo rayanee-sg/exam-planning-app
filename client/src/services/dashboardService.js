@@ -1,6 +1,7 @@
 import { listerTout } from './apiOutils'
 import { chargerPlanning } from './epreuveService'
 import { detecterConflits } from '../utils/conflits'
+import { statutDepuisApi } from '../utils/versions'
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
@@ -26,15 +27,6 @@ const DONNEES_TEST = {
   ],
 }
 
-const STATUTS = {
-  DRAFT: 'brouillon',
-  SUBMITTED: 'en_validation',
-  APPROVED: 'valide',
-  REJECTED: 'refuse',
-  PUBLISHED: 'publie',
-  ARCHIVED: 'archive',
-}
-
 // Même calcul que la page Conflits, pour afficher le même nombre
 function compterConflits({ session, epreuves, capacites }) {
   const regles = { intervalleMinJours: session?.intervalle_min_jours ?? 2 }
@@ -52,7 +44,7 @@ export function depuisApi({ session, version, epreuves, capacites, examens = [],
 
   return {
     session: session && { nom: session.nom, type: session.type },
-    version: version && { numero: version.version_number, statut: STATUTS[version.status] },
+    version: version && { numero: version.version_number, statut: statutDepuisApi(version.status) },
     epreuvesPlacees: epreuves.length,
     epreuvesNonPlacees: Math.max(0, nbExamens - epreuves.length),
     conflits: compterConflits({ session, epreuves, capacites }),

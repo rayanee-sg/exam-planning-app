@@ -28,6 +28,11 @@ describe('groupesPour', () => {
     const noms = groupesPour(['administration']).map((g) => g.nom)
     expect(noms).toEqual(['Principal', 'Planification', 'Suivi', 'Référentiel'])
   })
+
+  it('range Documents et Versions dans « Suivi »', () => {
+    const suivi = groupesPour(['administration']).find((g) => g.nom === 'Suivi')
+    expect(suivi.liens.map((l) => l.chemin)).toEqual(['/documents', '/versions'])
+  })
 })
 
 describe('actionsPour', () => {

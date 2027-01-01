@@ -11,6 +11,7 @@ import Conflits from './pages/administration/Conflits'
 import Epreuves from './pages/administration/Epreuves'
 import Calendrier from './pages/administration/Calendrier'
 import Documents from './pages/administration/Documents'
+import Versions from './pages/administration/Versions'
 import MesExamens from './pages/etudiant/MesExamens'
 import MesSurveillances from './pages/enseignant/MesSurveillances'
 import MesIndisponibilites from './pages/enseignant/MesIndisponibilites'
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/epreuves" element={<Epreuves />} />
             <Route path="/calendrier" element={<Calendrier />} />
             <Route path="/documents" element={<Documents />} />
+            <Route path="/versions" element={<Versions />} />
             <Route path="/conflits" element={<Conflits />} />
           </Route>
 
