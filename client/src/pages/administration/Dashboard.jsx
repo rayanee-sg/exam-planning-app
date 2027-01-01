@@ -22,7 +22,6 @@ const RACCOURCIS = [
   { chemin: '/calendrier', titre: 'Calendrier', texte: 'Vue agenda du planning' },
   { chemin: '/conflits', titre: 'Conflits', texte: 'Alertes à corriger' },
   { chemin: '/documents', titre: 'Documents', texte: 'Convocations et exports' },
-  { chemin: '/versions', titre: 'Versions', texte: 'Historique des modifications' },
 ]
 
 function Carte({ icone, titre, valeur, alerte = false }) {

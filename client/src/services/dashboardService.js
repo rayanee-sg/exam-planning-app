@@ -10,7 +10,6 @@ const DONNEES_TEST = {
   version: { numero: 3, statut: 'brouillon' },
   epreuvesPlacees: 42,
   epreuvesNonPlacees: 2,
-  conflits: 3,
   dureeGenerationSecondes: 4.2,
   parNiveau: [
     { niveau: 'L1', placees: 10, total: 10 },
@@ -36,6 +35,12 @@ const STATUTS = {
   ARCHIVED: 'archive',
 }
 
+// Même calcul que la page Conflits, pour afficher le même nombre
+function compterConflits({ session, epreuves, capacites }) {
+  const regles = { intervalleMinJours: session?.intervalle_min_jours ?? 2 }
+  return detecterConflits(epreuves, capacites, regles).length
+}
+
 // Lignes du backend -> données du tableau de bord
 export function depuisApi({ session, version, epreuves, capacites, examens = [], generations = [], journal = [] }) {
   const deLaVersion = (x) => x.planning_version_id === version?.id
@@ -44,15 +49,13 @@ export function depuisApi({ session, version, epreuves, capacites, examens = [],
   const generation = generations
     .filter((g) => deLaVersion(g) && g.duration_ms !== null)
     .sort(recentDAbord('started_at'))[0]
-  const regles = { intervalleMinJours: session?.intervalle_min_jours ?? 2 }
 
   return {
     session: session && { nom: session.nom, type: session.type },
     version: version && { numero: version.version_number, statut: STATUTS[version.status] },
     epreuvesPlacees: epreuves.length,
     epreuvesNonPlacees: Math.max(0, nbExamens - epreuves.length),
-    // Même calcul que la page Conflits, pour afficher le même nombre
-    conflits: detecterConflits(epreuves, capacites, regles).length,
+    conflits: compterConflits({ session, epreuves, capacites }),
     dureeGenerationSecondes: generation ? generation.duration_ms / 1000 : null,
     parNiveau: DONNEES_TEST.parNiveau,
     niveauxFictifs: true,
@@ -70,8 +73,7 @@ export function depuisApi({ session, version, epreuves, capacites, examens = [],
 
 export async function getDashboard() {
   if (USE_MOCK) {
-    await new Promise((r) => setTimeout(r, 400))
-    return DONNEES_TEST
+    return { ...DONNEES_TEST, conflits: compterConflits(await chargerPlanning()) }
   }
   const [planning, examens, generations, journal] = await Promise.all([
     chargerPlanning(),

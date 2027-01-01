@@ -18,6 +18,7 @@ Ce projet s’inscrit dans le cadre du mini-projet du module DevOps. Au-delà de
 | Tableau de bord de la planification | administration | OK |
 | Gestion des salles (capacité) | administration | OK |
 | Salles reliées à l'API | administration | OK |
+| Pages reliées à l'API (sessions, épreuves, calendrier, conflits, dashboard, espaces étudiant/enseignant/département) | tous | EN COURS |
 | Sessions d'examens (S1, S2, rattrapage, jours ouvrés, créneaux, intervalle minimal) | administration | OK |
 | Détection des conflits (étudiant, salle, surveillant) avec alertes explicites | administration | OK |
 | Mesure du temps de vérification du planning | administration | OK |
@@ -152,7 +153,7 @@ Disponibles en mode simulé (`VITE_USE_MOCK=true`).
 
 ## Tests
 
-Les tests tournent avec **Vitest**, en local (`npm test`) et dans la CI à chaque push et chaque pull request. Le frontend compte 70 tests.
+Les tests tournent avec **Vitest**, en local (`npm test`) et dans la CI à chaque push et chaque pull request. Le frontend compte 114 tests.
 
 Le sujet demande des **tests paramétrés sur des jeux de contraintes**. Ils sont écrits avec `it.each`, et chaque cas est nommé selon sa nature : **cas réalisable**, **cas impossible** ou **cas limite**.
 
@@ -312,7 +313,14 @@ Les comptes de test ne fonctionnent pas ici : l'application utilise l'API réell
 
 ## Perspectives
 
-- Relier les autres pages à l'API (sessions, épreuves, tableau de bord, etc.), comme la page Salles.
+- Terminer la liaison avec l'API. Côté backend, il reste à :
+  - limiter les données à la personne connectée avec des routes `/api/me` (par exemple `/api/me/exams`), car les rôles `etudiant`, `enseignant` et `resp_dept` n'ont encore aucune permission ;
+  - accepter le rôle `resp_dept` dans le trigger de validation, qui attend aujourd'hui `DEPARTMENT_HEAD` ;
+  - créer et supprimer une épreuve avec une seule route, dans une transaction ;
+  - permettre d'ajouter une année universitaire, obligatoire pour créer une session ;
+  - aligner l'intervalle minimal, compté en minutes dans la base et en jours dans l'interface ;
+  - activer `dateStrings` dans la connexion MySQL, pour que les dates et heures ne dépendent plus du fuseau du serveur (avec une petite adaptation du client).
+- Relier la page Documents à l'API.
 - Déplacer la détection des conflits côté serveur et enregistrer la durée de chaque génération pour la comparer d'une version à l'autre.
 - Déploiement automatique de la nouvelle version après publication de l'image.
 - Guide utilisateur pour chaque rôle.
