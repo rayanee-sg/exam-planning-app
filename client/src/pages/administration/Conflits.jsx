@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Button from '../../components/ui/Button'
 import Alert from '../../components/ui/Alert'
 import { detecterConflits, mesurer } from '../../utils/conflits'
-import { epreuves, capacites, sessions } from '../../services/mockData'
+import { chargerPlanning } from '../../services/epreuveService'
 
 // Libellé et couleur de chaque type de conflit
 const TYPES = {
@@ -11,24 +11,47 @@ const TYPES = {
   surveillant: { libelle: 'Surveillant', style: 'bg-amber-100 text-amber-800' },
 }
 
-// Lance la vérification et chronomètre sa durée
-function verifier() {
-  const regles = { intervalleMinJours: sessions[0]?.intervalle_min_jours ?? 2 }
+// Lance la vérification et chronomètre sa durée (sans compter le chargement des données)
+function verifier({ epreuves, capacites, session }) {
+  const regles = { intervalleMinJours: session?.intervalle_min_jours ?? 2 }
   const { resultat, dureeMs } = mesurer(() => detecterConflits(epreuves, capacites, regles))
-  return { conflits: resultat, dureeMs, heure: new Date().toLocaleTimeString('fr-FR') }
+  return { epreuves, conflits: resultat, dureeMs, heure: new Date().toLocaleTimeString('fr-FR') }
 }
 
 export default function Conflits() {
-  const [verification, setVerification] = useState(verifier)
+  const [verification, setVerification] = useState(null)
   const [historique, setHistorique] = useState([])
   const [filtre, setFiltre] = useState('tous')
+  const [chargement, setChargement] = useState(true)
+  const [erreur, setErreur] = useState('')
 
-  function relancer() {
-    setHistorique([verification, ...historique].slice(0, 5)) // on garde les 5 dernières mesures
-    setVerification(verifier())
+  useEffect(() => {
+    chargerPlanning()
+      .then((planning) => setVerification(verifier(planning)))
+      .catch((err) => setErreur(err.message))
+      .finally(() => setChargement(false))
+  }, [])
+
+  // On recharge le planning : il a pu être corrigé entre-temps
+  async function relancer() {
+    setChargement(true)
+    setErreur('')
+    try {
+      const nouvelle = verifier(await chargerPlanning())
+      setHistorique([verification, ...historique].slice(0, 5)) // on garde les 5 dernières mesures
+      setVerification(nouvelle)
+    } catch (err) {
+      setErreur(err.message)
+    } finally {
+      setChargement(false)
+    }
   }
 
-  const { conflits, dureeMs, heure } = verification
+  if (!verification) {
+    return erreur ? <Alert type="error">{erreur}</Alert> : <p className="text-slate-500">Chargement...</p>
+  }
+
+  const { epreuves, conflits, dureeMs, heure } = verification
   const affiches = filtre === 'tous' ? conflits : conflits.filter((c) => c.type === filtre)
   const nombre = (type) => conflits.filter((c) => c.type === type).length
 
@@ -43,10 +66,16 @@ export default function Conflits() {
             {epreuves.length} épreuves vérifiées à {heure} · durée de la vérification : {dureeMs} ms
           </p>
         </div>
-        <Button onClick={relancer}>Relancer la vérification</Button>
+        <Button onClick={relancer} disabled={chargement}>
+          {chargement ? 'Vérification...' : 'Relancer la vérification'}
+        </Button>
       </div>
 
-      {conflits.length === 0 && (
+      {erreur && <Alert type="error">{erreur}</Alert>}
+
+      {epreuves.length === 0 && <Alert type="info">Aucune épreuve planifiée à vérifier.</Alert>}
+
+      {epreuves.length > 0 && conflits.length === 0 && (
         <Alert type="success">Le planning respecte toutes les règles. Il peut être envoyé en validation.</Alert>
       )}
 

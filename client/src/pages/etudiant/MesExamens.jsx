@@ -3,15 +3,14 @@ import Button from '../../components/ui/Button'
 import Alert from '../../components/ui/Alert'
 import logo from '../../assets/logo-univ.png'
 import { useAuth } from '../../context/AuthContext'
-import { creerService } from '../../services/crudService'
-import { epreuves as epreuvesTest, sessions as sessionsTest } from '../../services/mockData'
+import { chargerMesExamens } from '../../services/mesExamensService'
 import { convocationsGroupe, dateFr, telechargerCsv } from '../../utils/documents'
-
-const epreuveService = creerService('/epreuves', epreuvesTest)
 
 export default function MesExamens() {
   const { user } = useAuth()
   const [epreuves, setEpreuves] = useState([])
+  const [session, setSession] = useState(null)
+  const [personnel, setPersonnel] = useState(false)
   const [chargement, setChargement] = useState(true)
   const [erreur, setErreur] = useState('')
 
@@ -19,14 +18,20 @@ export default function MesExamens() {
   const [groupe, setGroupe] = useState(user?.groupe || 'G1')
 
   useEffect(() => {
-    epreuveService
-      .lister()
-      .then(setEpreuves)
+    chargerMesExamens()
+      .then((donnees) => {
+        setEpreuves(donnees.epreuves)
+        setSession(donnees.session)
+        setPersonnel(donnees.personnel)
+        if (donnees.personnel) {
+          setPromo(donnees.promo)
+          setGroupe(donnees.groupe)
+        }
+      })
       .catch((err) => setErreur(err.message))
       .finally(() => setChargement(false))
   }, [])
 
-  const session = sessionsTest[0]
   const promos = [...new Set(epreuves.map((ep) => ep.promo))].sort()
   const groupesDispo = [
     ...new Set(
@@ -68,7 +73,8 @@ export default function MesExamens() {
         <div>
           <h1 className="text-2xl font-bold text-univ">Mes examens</h1>
           <p className="text-sm text-slate-500">
-            Convocation et planning personnel · {user?.nom || 'Étudiant'} ({promo} - {groupe})
+            Convocation et planning personnel · {user?.nom || 'Étudiant'}
+            {promo && ` (${promo} - ${groupe})`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -82,7 +88,7 @@ export default function MesExamens() {
       </div>
 
       {/* Sélecteur promo/groupe si l'étudiant n'est pas rattaché côté mock */}
-      {!chargement && !user?.groupe && (
+      {!chargement && !personnel && !user?.groupe && (
         <div className="rounded-xl bg-white border border-slate-200 p-4 flex flex-wrap gap-4 items-end print:hidden">
           <div>
             <label htmlFor="etu-promo" className="block text-xs font-medium text-slate-600 mb-1">

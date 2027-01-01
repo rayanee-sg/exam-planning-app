@@ -5,19 +5,16 @@ import Modal from '../../components/ui/Modal'
 import Alert from '../../components/ui/Alert'
 import logo from '../../assets/logo-univ.png'
 import { useAuth } from '../../context/AuthContext'
-import { creerService } from '../../services/crudService'
-import { epreuves as epreuvesTest, sessions as sessionsTest } from '../../services/mockData'
+import {
+  TOUTE_LA_JOURNEE,
+  chargerMesSurveillances,
+  creerIndispo,
+  supprimerIndispo as supprimerIndispoService,
+} from '../../services/surveillanceService'
 import { enMinutes, seChevauchent } from '../../utils/conflits'
 import { convocationsSurveillant, dateFr, telechargerCsv } from '../../utils/documents'
 
-const epreuveService = creerService('/epreuves', epreuvesTest)
-
-const INDISPO_INIT = [
-  { id: 1, date: '2027-01-19', creneau: 'Toute la journée', motif: 'Soutenance de mémoire' },
-]
-const indispoService = creerService('/indisponibilites', INDISPO_INIT)
-
-const CRENEAUX_INDISPO = ['Toute la journée', '08:30-10:00', '12:30-14:00', '14:30-16:00']
+const CRENEAUX_INDISPO = [TOUTE_LA_JOURNEE, '08:30-10:00', '12:30-14:00', '14:30-16:00']
 
 function formaterDuree(minutes) {
   const h = Math.floor(minutes / 60)
@@ -26,7 +23,7 @@ function formaterDuree(minutes) {
 }
 
 function indispoEnConflit(indispo, surveillances) {
-  if (indispo.creneau === 'Toute la journée') {
+  if (indispo.creneau === TOUTE_LA_JOURNEE) {
     return surveillances.some((s) => s.date === indispo.date)
   }
   const [debut, fin] = indispo.creneau.split('-')
@@ -36,21 +33,27 @@ function indispoEnConflit(indispo, surveillances) {
 export default function MesSurveillances() {
   const { user } = useAuth()
   const [epreuves, setEpreuves] = useState([])
+  const [session, setSession] = useState(null)
   const [indispos, setIndispos] = useState([])
   const [chargement, setChargement] = useState(true)
   const [message, setMessage] = useState(null)
 
   const [surveillant, setSurveillant] = useState('')
   const [modalOuverte, setModalOuverte] = useState(false)
-  const [form, setForm] = useState({ date: '', creneau: 'Toute la journée', motif: '' })
+  const [form, setForm] = useState({ date: '', creneau: TOUTE_LA_JOURNEE, motif: '' })
   const [erreurs, setErreurs] = useState({})
 
   useEffect(() => {
-    Promise.all([epreuveService.lister(), indispoService.lister()])
-      .then(([listeEpreuves, listeIndispos]) => {
-        setEpreuves(listeEpreuves)
-        setIndispos(listeIndispos)
-        const tous = [...new Set(listeEpreuves.flatMap((ep) => ep.salles.flatMap((s) => s.surveillants)))].sort()
+    chargerMesSurveillances(user?.nom)
+      .then((donnees) => {
+        setEpreuves(donnees.epreuves)
+        setIndispos(donnees.indispos)
+        setSession(donnees.session)
+        if (donnees.personnel) {
+          setSurveillant(user?.nom || '')
+          return
+        }
+        const tous = [...new Set(donnees.epreuves.flatMap((ep) => ep.salles.flatMap((s) => s.surveillants)))].sort()
         const correspond = tous.find((nom) => nom === user?.nom)
         setSurveillant(correspond || tous[0] || '')
       })
@@ -58,7 +61,6 @@ export default function MesSurveillances() {
       .finally(() => setChargement(false))
   }, [user?.nom])
 
-  const session = sessionsTest[0]
   const surveillantsDispo = [
     ...new Set(epreuves.flatMap((ep) => ep.salles.flatMap((s) => s.surveillants))),
   ].sort()
@@ -71,7 +73,7 @@ export default function MesSurveillances() {
   const indisposConflit = indispos.filter((ind) => indispoEnConflit(ind, mesSurveillances))
 
   function ouvrirAjoutIndispo() {
-    setForm({ date: session?.date_debut || '', creneau: 'Toute la journée', motif: '' })
+    setForm({ date: session?.date_debut || '', creneau: TOUTE_LA_JOURNEE, motif: '' })
     setErreurs({})
     setModalOuverte(true)
   }
@@ -85,7 +87,7 @@ export default function MesSurveillances() {
     if (Object.keys(err).length > 0) return
 
     try {
-      const creee = await indispoService.creer({
+      const creee = await creerIndispo({
         date: form.date,
         creneau: form.creneau,
         motif: form.motif.trim(),
@@ -100,7 +102,7 @@ export default function MesSurveillances() {
 
   async function supprimerIndispo(id) {
     try {
-      await indispoService.supprimer(id)
+      await supprimerIndispoService(id)
       setIndispos(indispos.filter((i) => i.id !== id))
       setMessage({ type: 'success', texte: 'Indisponibilité supprimée.' })
     } catch (error) {

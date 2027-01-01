@@ -14,7 +14,8 @@ export function validerSession({
     erreurs.nom = 'Le nom est obligatoire.'
   }
 
-  if (!['S1', 'S2', 'Rattrapage'].includes(type)) {
+  // 'Autre' n'est pas proposé à la création, mais peut déjà exister dans la base
+  if (!['S1', 'S2', 'Rattrapage', 'Autre'].includes(type)) {
     erreurs.type = 'Choisissez S1, S2 ou Rattrapage.'
   }
 

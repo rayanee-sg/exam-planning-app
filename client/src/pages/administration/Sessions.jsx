@@ -4,11 +4,13 @@ import Input from '../../components/ui/Input'
 import Modal from '../../components/ui/Modal'
 import Table from '../../components/ui/Table'
 import Alert from '../../components/ui/Alert'
-import { creerService } from '../../services/crudService'
-import { sessions as sessionsTest } from '../../services/mockData'
+import {
+  creerSession,
+  listerSessions,
+  modifierSession,
+  supprimerSession,
+} from '../../services/sessionService'
 import { validerSession } from '../../utils/ValidationSession'
-
-const sessionService = creerService('/sessions', sessionsTest)
 
 const JOURS = [
   { code: 'sam', libelle: 'Sam' },
@@ -52,11 +54,11 @@ export default function Sessions() {
   const [sessionEnCours, setSessionEnCours] = useState(null) // null = ajout
   const [form, setForm] = useState(FORMULAIRE_VIDE)
   const [erreurs, setErreurs] = useState({})
+  const [enregistrement, setEnregistrement] = useState(false)
   const [sessionASupprimer, setSessionASupprimer] = useState(null)
 
   useEffect(() => {
-    sessionService
-      .lister()
+    listerSessions()
       .then(setSessions)
       .catch((err) => setMessage({ type: 'error', texte: err.message }))
       .finally(() => setChargement(false))
@@ -74,7 +76,7 @@ export default function Sessions() {
     setSessionEnCours(s)
     setForm({
       ...s,
-      jours_ouvres: s.jours_ouvres.split(','),
+      jours_ouvres: s.jours_ouvres.split(',').filter(Boolean),
       intervalle_min_jours: String(s.intervalle_min_jours ?? 2),
       creneaux: s.creneaux || '',
     })
@@ -107,27 +109,35 @@ export default function Sessions() {
       intervalle_min_jours: Number(form.intervalle_min_jours),
     }
 
+    setEnregistrement(true)
     try {
       if (sessionEnCours) {
-        const modifiee = await sessionService.modifier(sessionEnCours.id, donnees)
+        const modifiee = await modifierSession(sessionEnCours.id, donnees)
         setSessions(sessions.map((s) => (s.id === modifiee.id ? modifiee : s)))
         setMessage({ type: 'success', texte: `La session « ${modifiee.nom} » a été modifiée.` })
       } else {
-        const nouvelle = await sessionService.creer(donnees)
+        const nouvelle = await creerSession(donnees)
         setSessions([...sessions, nouvelle])
         setMessage({ type: 'success', texte: `La session « ${nouvelle.nom} » a été créée.` })
       }
       setModalOuverte(false)
     } catch (err) {
-      setMessage({ type: 'error', texte: err.message })
+      setErreurs({ envoi: err.message })
+    } finally {
+      setEnregistrement(false)
     }
   }
 
   async function confirmerSuppression() {
-    await sessionService.supprimer(sessionASupprimer.id)
-    setSessions(sessions.filter((s) => s.id !== sessionASupprimer.id))
-    setMessage({ type: 'success', texte: `La session « ${sessionASupprimer.nom} » a été supprimée.` })
-    setSessionASupprimer(null)
+    try {
+      await supprimerSession(sessionASupprimer.id)
+      setSessions(sessions.filter((s) => s.id !== sessionASupprimer.id))
+      setMessage({ type: 'success', texte: `La session « ${sessionASupprimer.nom} » a été supprimée.` })
+    } catch (err) {
+      setMessage({ type: 'error', texte: err.message })
+    } finally {
+      setSessionASupprimer(null)
+    }
   }
 
   // Mise en forme des lignes pour le tableau
@@ -136,7 +146,7 @@ export default function Sessions() {
     nom: s.nom,
     type: s.type,
     periode: `${dateFr(s.date_debut)} → ${dateFr(s.date_fin)}`,
-    jours: s.jours_ouvres.split(',').join(', '),
+    jours: s.jours_ouvres.split(',').join(', ') || '—',
     creneaux: s.creneaux || '—',
     intervalle: `${s.intervalle_min_jours ?? 2} jour(s)`,
   }))
@@ -183,6 +193,7 @@ export default function Sessions() {
               <option value="S1">S1</option>
               <option value="S2">S2</option>
               <option value="Rattrapage">Rattrapage</option>
+              {form.type === 'Autre' && <option value="Autre">Autre</option>}
             </select>
           </div>
 
@@ -230,9 +241,13 @@ export default function Sessions() {
           />
           <p className="text-xs text-slate-500">Règle toujours appliquée : une seule épreuve par jour et par groupe.</p>
 
+          {erreurs.envoi && <Alert type="error">{erreurs.envoi}</Alert>}
+
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setModalOuverte(false)}>Annuler</Button>
-            <Button type="submit">Enregistrer</Button>
+            <Button type="submit" disabled={enregistrement}>
+              {enregistrement ? 'Enregistrement...' : 'Enregistrer'}
+            </Button>
           </div>
         </form>
       </Modal>

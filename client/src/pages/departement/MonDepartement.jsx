@@ -4,19 +4,16 @@ import Modal from '../../components/ui/Modal'
 import Alert from '../../components/ui/Alert'
 import Table from '../../components/ui/Table'
 import { useAuth } from '../../context/AuthContext'
-import { creerService } from '../../services/crudService'
 import {
-  capacites,
-  departements,
-  epreuves as epreuvesTest,
-  sessions as sessionsTest,
-} from '../../services/mockData'
+  chargerValidation,
+  enregistrerDecision,
+  peutDecider,
+} from '../../services/departementService'
 import { detecterConflits } from '../../utils/conflits'
 import { dateFr } from '../../utils/documents'
 
-const epreuveService = creerService('/epreuves', epreuvesTest)
-
 const STATUTS = {
+  non_transmis: { libelle: 'Pas encore transmis', style: 'bg-slate-200 text-slate-700' },
   en_validation: { libelle: 'En attente de validation', style: 'bg-amber-100 text-amber-800' },
   valide: { libelle: 'Validé par le département', style: 'bg-green-100 text-green-800' },
   refuse: { libelle: 'Modifications demandées', style: 'bg-red-100 text-red-700' },
@@ -33,74 +30,99 @@ const COLONNES = [
 
 export default function MonDepartement() {
   const { user } = useAuth()
-  const [epreuves, setEpreuves] = useState([])
+  const [planning, setPlanning] = useState({ session: null, epreuves: [], capacites: {} })
+  const [departements, setDepartements] = useState([])
+  const [suivis, setSuivis] = useState({}) // un suivi de validation par département
   const [chargement, setChargement] = useState(true)
   const [erreur, setErreur] = useState('')
 
-  const [deptId, setDeptId] = useState(String(departements[0]?.id || 1))
-  const [statut, setStatut] = useState('en_validation')
+  const [deptId, setDeptId] = useState('')
+  const [envoi, setEnvoi] = useState(false)
   const [message, setMessage] = useState(null)
   const [modalRefus, setModalRefus] = useState(false)
   const [motif, setMotif] = useState('')
   const [erreurMotif, setErreurMotif] = useState('')
-  const [historique, setHistorique] = useState([
-    { id: 1, action: 'Planning transmis pour validation', auteur: 'Service Planification', date: 'Aujourd’hui, 09:30' },
-  ])
 
   useEffect(() => {
-    epreuveService
-      .lister()
-      .then(setEpreuves)
+    chargerValidation()
+      .then((donnees) => {
+        setPlanning(donnees)
+        setDepartements(donnees.departements)
+        setSuivis(donnees.suivis)
+        setDeptId(String(donnees.departements[0]?.id ?? ''))
+      })
       .catch((err) => setErreur(err.message))
       .finally(() => setChargement(false))
   }, [])
 
-  const session = sessionsTest[0]
+  const { session, capacites } = planning
+  // Les données de test ne précisent pas le département : on montre alors toutes les épreuves
+  const epreuves = planning.epreuves.filter(
+    (ep) => ep.departement_id === undefined || String(ep.departement_id) === deptId
+  )
+  const ids = new Set(epreuves.map((ep) => ep.id))
   const regles = { intervalleMinJours: session?.intervalle_min_jours ?? 2 }
-  const conflits = detecterConflits(epreuves, capacites, regles)
+  // On cherche dans tout le planning : une salle peut être prise par un autre département
+  const conflits = detecterConflits(planning.epreuves, capacites, regles).filter((c) =>
+    c.epreuves.some((id) => ids.has(id))
+  )
   const deptCourant = departements.find((d) => String(d.id) === deptId)
-  const infoStatut = STATUTS[statut]
+  const suivi = suivis[deptId]
+  const infoStatut = STATUTS[suivi?.statut ?? 'non_transmis']
+  const historique = suivi?.historique ?? []
+  const decisionPossible = !chargement && !envoi && Boolean(suivi) && peutDecider(suivi)
 
-  function validerPlanning() {
-    setStatut('valide')
+  // Enregistre la décision puis l'ajoute au suivi du département
+  async function decider(decision, action) {
+    setEnvoi(true)
+    try {
+      await enregistrerDecision(suivi, decision)
+      const ligne = {
+        id: Date.now(),
+        action,
+        auteur: user?.nom || 'Responsable de département',
+        date: new Date().toLocaleTimeString('fr-FR'),
+      }
+      setSuivis({
+        ...suivis,
+        [deptId]: { ...suivi, statut: decision.statut, historique: [ligne, ...historique] },
+      })
+      return true
+    } catch (err) {
+      setMessage({ type: 'error', texte: `Décision non enregistrée : ${err.message}` })
+      return false
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  async function validerPlanning() {
+    const ok = await decider({ statut: 'valide' }, `Planning validé (${deptCourant?.nom || 'Département'})`)
+    if (!ok) return
     setMessage({
       type: 'success',
       texte: `Le planning du département ${deptCourant?.nom || ''} a été validé.`,
     })
-    setHistorique([
-      {
-        id: Date.now(),
-        action: `Planning validé (${deptCourant?.nom || 'Département'})`,
-        auteur: user?.nom || 'Responsable de département',
-        date: new Date().toLocaleTimeString('fr-FR'),
-      },
-      ...historique,
-    ])
   }
 
-  function envoyerDemandeModification(e) {
+  async function envoyerDemandeModification(e) {
     e.preventDefault()
     if (!motif.trim()) {
       setErreurMotif('Indiquez la modification attendue.')
       return
     }
-    setStatut('refuse')
+    const ok = await decider(
+      { statut: 'refuse', motif: motif.trim() },
+      `Modifications demandées : « ${motif.trim()} »`
+    )
+    setErreurMotif('')
+    setModalRefus(false)
+    if (!ok) return
+    setMotif('')
     setMessage({
       type: 'info',
       texte: 'Demande de modification envoyée au service planification.',
     })
-    setHistorique([
-      {
-        id: Date.now(),
-        action: `Modifications demandées : « ${motif.trim()} »`,
-        auteur: user?.nom || 'Responsable de département',
-        date: new Date().toLocaleTimeString('fr-FR'),
-      },
-      ...historique,
-    ])
-    setMotif('')
-    setErreurMotif('')
-    setModalRefus(false)
   }
 
   const lignes = epreuves.map((ep) => ({
@@ -134,6 +156,7 @@ export default function MonDepartement() {
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
+            disabled={!decisionPossible}
             onClick={() => {
               setErreurMotif('')
               setModalRefus(true)
@@ -141,7 +164,7 @@ export default function MonDepartement() {
           >
             Demander une modification
           </Button>
-          <Button onClick={validerPlanning} disabled={chargement || conflits.length > 0}>
+          <Button onClick={validerPlanning} disabled={!decisionPossible || conflits.length > 0}>
             Valider le planning
           </Button>
         </div>
@@ -156,7 +179,10 @@ export default function MonDepartement() {
           <select
             id="dept-select"
             value={deptId}
-            onChange={(e) => setDeptId(e.target.value)}
+            onChange={(e) => {
+              setDeptId(e.target.value)
+              setMessage(null)
+            }}
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-univ"
           >
             {departements.map((d) => (
@@ -174,7 +200,7 @@ export default function MonDepartement() {
         </Alert>
       )}
 
-      {!chargement && conflits.length === 0 && (
+      {!chargement && epreuves.length > 0 && conflits.length === 0 && (
         <Alert type="success">Aucun conflit détecté : le planning est prêt pour validation.</Alert>
       )}
 
@@ -247,7 +273,7 @@ export default function MonDepartement() {
             <Button variant="secondary" onClick={() => setModalRefus(false)}>
               Annuler
             </Button>
-            <Button type="submit">Envoyer la remarque</Button>
+            <Button type="submit" disabled={envoi}>Envoyer la remarque</Button>
           </div>
         </form>
       </Modal>

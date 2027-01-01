@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom'
 import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
 import Alert from '../../components/ui/Alert'
-import { creerService } from '../../services/crudService'
-import { capacites, epreuves as epreuvesTest, sessions as sessionsTest } from '../../services/mockData'
+import { chargerPlanning } from '../../services/epreuveService'
 import { detecterConflits } from '../../utils/conflits'
 import {
   ajouterJours,
@@ -16,10 +15,10 @@ import {
   semainesAvecEpreuves,
 } from '../../utils/calendrier'
 
-const epreuveService = creerService('/epreuves', epreuvesTest)
-
 export default function Calendrier() {
   const [epreuves, setEpreuves] = useState([])
+  const [session, setSession] = useState(null)
+  const [capacites, setCapacites] = useState({})
   const [chargement, setChargement] = useState(true)
   const [erreur, setErreur] = useState('')
 
@@ -31,22 +30,22 @@ export default function Calendrier() {
   const [epreuveSelectionnee, setEpreuveSelectionnee] = useState(null)
 
   useEffect(() => {
-    epreuveService
-      .lister()
-      .then((liste) => {
-        setEpreuves(liste)
-        const premieres = semainesAvecEpreuves(liste)
+    chargerPlanning()
+      .then((planning) => {
+        setEpreuves(planning.epreuves)
+        setSession(planning.session)
+        setCapacites(planning.capacites)
+        const premieres = semainesAvecEpreuves(planning.epreuves)
         if (premieres.length > 0) {
           setSemaineDebut(premieres[0])
-        } else if (sessionsTest[0]?.date_debut) {
-          setSemaineDebut(debutSemaineSamedi(sessionsTest[0].date_debut))
+        } else if (planning.session?.date_debut) {
+          setSemaineDebut(debutSemaineSamedi(planning.session.date_debut))
         }
       })
       .catch((err) => setErreur(err.message))
       .finally(() => setChargement(false))
   }, [])
 
-  const session = sessionsTest[0]
   const regles = { intervalleMinJours: session?.intervalle_min_jours ?? 2 }
   const conflits = detecterConflits(epreuves, capacites, regles)
   const conflitsParEpreuve = (id) => conflits.filter((c) => c.epreuves.includes(id))
