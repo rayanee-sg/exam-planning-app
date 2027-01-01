@@ -14,6 +14,16 @@ let prochainId = 6
 
 const attendre = () => new Promise((r) => setTimeout(r, 300)) // simule le réseau
 
+// Salle reçue du backend -> salle utilisée par l'interface
+export function depuisApi(room) {
+  return { id: room.id, nom: room.name, batiment: room.building, capacite: room.capacity }
+}
+
+// Salle de l'interface -> données attendues par le backend
+export function versApi(salle) {
+  return { name: salle.nom, building: salle.batiment, capacity: Number(salle.capacite) }
+}
+
 // Vérifie le formulaire. Renvoie les erreurs ({} si tout est bon)
 export function validerSalle({ nom, batiment, capacite }) {
   const erreurs = {}
@@ -31,7 +41,8 @@ export async function listerSalles() {
     await attendre()
     return [...salles]
   }
-  return api('/salles')
+  const rooms = await api('/rooms')
+  return rooms.map(depuisApi)
 }
 
 export async function ajouterSalle(salle) {
@@ -44,7 +55,10 @@ export async function ajouterSalle(salle) {
     salles.push(nouvelle)
     return nouvelle
   }
-  return api('/salles', { method: 'POST', body: salle })
+  const room = versApi(salle)
+  // Le backend ne renvoie que l'id de la salle créée
+  const { id } = await api('/rooms', { method: 'POST', body: room })
+  return depuisApi({ ...room, id })
 }
 
 export async function modifierSalle(id, salle) {
@@ -54,7 +68,7 @@ export async function modifierSalle(id, salle) {
     salles = salles.map((s) => (s.id === id ? modifiee : s))
     return modifiee
   }
-  return api(`/salles/${id}`, { method: 'PUT', body: salle })
+  return depuisApi(await api(`/rooms/${id}`, { method: 'PATCH', body: versApi(salle) }))
 }
 
 export async function supprimerSalle(id) {
@@ -63,5 +77,5 @@ export async function supprimerSalle(id) {
     salles = salles.filter((s) => s.id !== id)
     return
   }
-  return api(`/salles/${id}`, { method: 'DELETE' })
+  return api(`/rooms/${id}`, { method: 'DELETE' })
 }

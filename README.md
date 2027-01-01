@@ -1,4 +1,4 @@
-**ExamPlan** : Application de gestion et de planification des examens
+# **ExamPlan** : Application de gestion et de planification des examens
 
 **ExamPlan** est une application web dédiée à l’organisation et à la planification des sessions d’examens. Elle permet de gérer efficacement le déroulement des épreuves en définissant leur date, leur horaire, leur salle ainsi que les surveillants affectés à chaque session. L’objectif est d’assurer une organisation optimale, d’éviter les conflits de planification et de faciliter la communication grâce à des convocations claires destinées aux étudiants et aux surveillants.
 
@@ -13,9 +13,11 @@ Ce projet s’inscrit dans le cadre du mini-projet du module DevOps. Au-delà de
 | Fonctionnalité | Rôle | État |
 |---|---|---|
 | Connexion et redirection selon le rôle | tous | OK |
+| Connexion via l'API (JWT) | tous | OK |
 | Menu latéral adapté à chaque rôle | tous | OK |
 | Tableau de bord de la planification | administration | OK |
 | Gestion des salles (capacité) | administration | OK |
+| Salles reliées à l'API | administration | OK |
 | Sessions d'examens (S1, S2, rattrapage, jours ouvrés, créneaux, intervalle minimal) | administration | OK |
 | Détection des conflits (étudiant, salle, surveillant) avec alertes explicites | administration | OK |
 | Mesure du temps de vérification du planning | administration | OK |
@@ -115,11 +117,8 @@ filtrage des données par département avant d'être utilisés.
 Après création du schéma, provisionnez l'administrateur initial une seule fois.
 Pour Docker Compose, définissez `BOOTSTRAP_ADMIN_EMAIL`,
 `BOOTSTRAP_ADMIN_FIRST_NAME`, `BOOTSTRAP_ADMIN_LAST_NAME` et un
-`BOOTSTRAP_ADMIN_PASSWORD` fort dans le fichier `.env`, puis exécutez :
-
-```bash
-docker compose --profile bootstrap run --rm bootstrap
-```
+`BOOTSTRAP_ADMIN_PASSWORD` fort dans le fichier `.env`, puis suivez la section
+[Lancer toute l'application avec Docker](#lancer-toute-lapplication-avec-docker).
 
 En local, définissez ces mêmes variables dans le `.env` racine, puis exécutez
 `npm run bootstrap:admin` depuis `server/`. Le bootstrap crée l'utilisateur
@@ -146,14 +145,14 @@ Disponibles en mode simulé (`VITE_USE_MOCK=true`).
 | `admin` | `admin123` | Administrateur système | /utilisateurs |
 | `planif` | `test1234` | Administration (planification) | /dashboard |
 | `chef.info` | `test1234` | Enseignant et chef de département | /departement |
-| `ens.lamri` | `test1234` | Enseignant | /mes-surveillances |
+| `Dr.bennai` | `test1234` | Enseignant | /mes-surveillances |
 | `202233006501` | `test1234` | Étudiant | /mes-examens |
 
 ---
 
 ## Tests
 
-Les tests tournent avec **Vitest**, en local (`npm test`) et dans la CI à chaque push et chaque pull request. Le frontend compte 43 tests.
+Les tests tournent avec **Vitest**, en local (`npm test`) et dans la CI à chaque push et chaque pull request. Le frontend compte 70 tests.
 
 Le sujet demande des **tests paramétrés sur des jeux de contraintes**. Ils sont écrits avec `it.each`, et chaque cas est nommé selon sa nature : **cas réalisable**, **cas impossible** ou **cas limite**.
 
@@ -238,11 +237,66 @@ première initialisation du volume `mysql_data`. Pour arrêter les services sans
 supprimer les données, utilisez `docker compose down`. Le backend est disponible
 sur `http://localhost:5000`.
 
+**Rôles et permissions.** Compose n'applique que `schema.sql`. Il faut ensuite
+lancer le bootstrap de l'administrateur, puis
+[`database/grant_administration.sql`](./database/grant_administration.sql) : les
+commandes sont dans la section
+[Lancer toute l'application avec Docker](#lancer-toute-lapplication-avec-docker).
+
+Ce script crée le rôle `administration` s'il n'existe pas, lui donne les
+permissions de `admin_systeme` sauf celles sur `users`, `user_roles`,
+`role_permissions`, `roles` et `permissions`, puis l'attribue aux administrateurs
+système globaux. Il peut être relancé sans erreur. Sans le bootstrap préalable,
+il n'accorde aucune permission.
+
+`database/seed_api_permissions.sql` est facultatif ici : il sert à créer les
+autres rôles (`resp_dept`, `enseignant`, `etudiant`).
+
 Ou récupérer directement la dernière version publiée :
 
 ```bash
 docker run -p 8080:80 ghcr.io/rayanee-sg/exam-planning-app/client:latest
 ```
+
+---
+
+## Lancer toute l'application avec Docker
+
+Prérequis : Docker et Docker Compose. Toutes les commandes se lancent dans **Git Bash**, depuis la racine du projet.
+
+1. Copier le fichier de configuration :
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Remplir dans `.env` :
+   - `MYSQL_ROOT_PASSWORD` et `MYSQL_PASSWORD` ;
+   - `JWT_SECRET`, généré avec `openssl rand -base64 48` ;
+   - `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_FIRST_NAME`, `BOOTSTRAP_ADMIN_LAST_NAME` et `BOOTSTRAP_ADMIN_PASSWORD` (8 caractères minimum).
+
+3. Construire et démarrer la base, le serveur et le client :
+
+   ```bash
+   docker compose up --build
+   ```
+
+4. Dans un second terminal, créer l'administrateur :
+
+   ```bash
+   docker compose --profile bootstrap run --rm bootstrap
+   ```
+
+5. Donner ses permissions au rôle `administration` (le mot de passe demandé est `MYSQL_PASSWORD`) :
+
+   ```bash
+   docker compose cp database/grant_administration.sql db:/tmp/grant.sql
+   docker compose exec db sh -c 'mysql -u examplan -p < /tmp/grant.sql'
+   ```
+
+6. Ouvrir http://localhost:8080 et se connecter avec l'email et le mot de passe de l'administrateur.
+
+Les comptes de test ne fonctionnent pas ici : l'application utilise l'API réelle. Les étapes 4 et 5 ne sont à faire qu'une fois, tant que le volume `mysql_data` est conservé. Pour le détail des rôles et des permissions, voir la section [Docker](#docker).
 
 ---
 
@@ -258,9 +312,11 @@ docker run -p 8080:80 ghcr.io/rayanee-sg/exam-planning-app/client:latest
 
 ## Perspectives
 
-- Brancher le frontend sur l'API réelle (`VITE_USE_MOCK=false`) une fois le backend terminé.
+- Relier les autres pages à l'API (sessions, épreuves, tableau de bord, etc.), comme la page Salles.
 - Déplacer la détection des conflits côté serveur et enregistrer la durée de chaque génération pour la comparer d'une version à l'autre.
-- `docker-compose.yml` réunissant le client, le serveur et la base MySQL.
 - Déploiement automatique de la nouvelle version après publication de l'image.
+- Guide utilisateur pour chaque rôle.
+- Documentation de l'API avec Swagger.
+- Sauvegarde régulière de la base de données.
 - Calendrier visuel, exports Excel, versions du planning et validation par le chef de département.
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validerSalle } from './salleService'
+import { depuisApi, validerSalle, versApi } from './salleService'
 
 describe('validerSalle', () => {
   it.each([
@@ -11,5 +11,17 @@ describe('validerSalle', () => {
     ['tout vide', { nom: '', batiment: '', capacite: '' }, ['nom', 'batiment', 'capacite']],
   ])('%s', (_cas, salle, champsEnErreur) => {
     expect(Object.keys(validerSalle(salle)).sort()).toEqual([...champsEnErreur].sort())
+  })
+})
+
+describe('conversion avec le backend', () => {
+  it('depuisApi traduit une room du backend en salle', () => {
+    const room = { id: 7, name: 'Amphi A', building: 'Bloc A', capacity: 200, is_active: 1 }
+    expect(depuisApi(room)).toEqual({ id: 7, nom: 'Amphi A', batiment: 'Bloc A', capacite: 200 })
+  })
+
+  it('versApi traduit une salle et convertit la capacité en nombre', () => {
+    const salle = { nom: 'Amphi A', batiment: 'Bloc A', capacite: '200' }
+    expect(versApi(salle)).toEqual({ name: 'Amphi A', building: 'Bloc A', capacity: 200 })
   })
 })

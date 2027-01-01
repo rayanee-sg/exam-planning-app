@@ -34,7 +34,7 @@ export function creerService(chemin, donneesTest = []) {
         items[i] = { ...items[i], ...donnees }
         return items[i]
       }
-      return api(`${chemin}/${id}`, { method: 'PUT', body: donnees })
+      return api(`${chemin}/${id}`, { method: 'PATCH', body: donnees })
     },
 
     async supprimer(id) {
