@@ -8,7 +8,7 @@ describe('getDashboard', () => {
     const { getDashboard } = await import('./dashboardService')
     const donnees = await getDashboard()
     expect(donnees.version.statut).toBe('brouillon')
-    expect(donnees.conflits).toBe(3)
+    expect(donnees.conflits).toBe(6) // les mêmes que sur la page Conflits
   })
 })
 
