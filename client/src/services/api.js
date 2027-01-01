@@ -12,7 +12,8 @@ export async function api(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   })
 
-  const data = await res.json().catch(() => ({}))
+  // 204 No Content : pas de corps à lire
+  const data = res.status === 204 ? {} : await res.json().catch(() => ({}))
 
   if (res.status === 401 && path !== '/auth/login') {
     localStorage.clear()
