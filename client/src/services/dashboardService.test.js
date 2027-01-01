@@ -4,6 +4,7 @@ import { depuisApi } from './dashboardService'
 describe('getDashboard', () => {
   it('renvoie les données fictives du tableau de bord', async () => {
     vi.stubEnv('VITE_USE_MOCK', 'true')
+    vi.resetModules()
     const { getDashboard } = await import('./dashboardService')
     const donnees = await getDashboard()
     expect(donnees.version.statut).toBe('brouillon')
