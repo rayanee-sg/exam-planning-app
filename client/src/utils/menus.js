@@ -18,6 +18,7 @@ const MENUS = {
   ],
   enseignant: [
     { chemin: '/mes-surveillances', libelle: 'Mes surveillances', icone: '👁️', groupe: 'Mes espaces' },
+    { chemin: '/mes-indisponibilites', libelle: 'Mes indisponibilités', icone: '🚫', groupe: 'Mes espaces' },
   ],
   etudiant: [
     { chemin: '/mes-examens', libelle: 'Mes examens', icone: '🎓', groupe: 'Mes espaces' },

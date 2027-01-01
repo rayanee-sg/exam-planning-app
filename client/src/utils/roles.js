@@ -6,6 +6,14 @@ export const ROLE_PRIORITE = [
   'etudiant',
 ]
 
+export const LIBELLES_ROLES = {
+  admin_systeme: 'Administrateur système',
+  administration: 'Administration',
+  resp_dept: 'Responsable de département',
+  enseignant: 'Enseignant',
+  etudiant: 'Étudiant',
+}
+
 const ACCUEIL = {
   admin_systeme: '/utilisateurs',
   administration: '/dashboard',
